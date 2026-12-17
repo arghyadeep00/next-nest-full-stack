@@ -8,7 +8,6 @@ export class NextController {
 
   @All("*")
   renderNext(@Req() req: Request, @Res() res: Response) {
-    console.log("came to next controller😊");
     return this.nextService.handle(req, res);
   }
 }

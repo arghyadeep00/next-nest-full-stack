@@ -29,7 +29,7 @@ export class TasksController {
 
   @Post()
   create(@Body(new ValidationPipe({ whitelist: true })) dto: CreateTaskDto) {
-    console.log("[5. Controller] POST /api/tasks🤣");
+    console.log("[5. Controller] POST /api/tasks");
     return this.tasksService.createTask(dto.title);
   }
 }

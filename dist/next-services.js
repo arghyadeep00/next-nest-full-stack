@@ -2,7 +2,7 @@
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.registerNextServices = registerNextServices;
 exports.getNextService = getNextService;
-const tasks_service_1 = require("./tasks/tasks.service");
+const tasks_service_1 = require("./modules/tasks/tasks.service");
 const nextServiceTokens = {
     tasks: tasks_service_1.TasksService,
 };

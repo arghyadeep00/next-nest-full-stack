@@ -1,22 +1,19 @@
 import { Injectable } from "@nestjs/common";
-import { TasksRepository } from "./tasks.repository";
+import { PrismaService } from "../prisma/prisma.service";
 
 @Injectable()
 export class TasksService {
-  constructor(private readonly repo: TasksRepository) {}
+  constructor(private readonly prisma: PrismaService) {}
 
-  getTasks() {
-    console.log("[6. Service] getTasks()");
-    return this.repo.findAll();
+  async getTasks() {
+    return await this.prisma.task.findMany();
   }
 
-  getTask(id: number) {
-    console.log("[6. Service] getTask()");
-    return this.repo.findOne(id);
+  async getTask(id: number) {
+    return await this.prisma.task.findUniqueOrThrow({ where: { id } });
   }
 
-  createTask(title: string) {
-    console.log("[6. Service] createTask()");
-    return this.repo.save(title);
+  async createTask(title: string) {
+    return await this.prisma.task.create({ data: { title } });
   }
 }

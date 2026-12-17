@@ -5,9 +5,9 @@
   "scripts": {
     "dev": "ts-node -P tsconfig.server.json server/main.ts",
     "build:next": "next build",
-    "build:server": "tsc -p tsconfig.server.json",
+    "build:server": "prisma generate && tsc -p tsconfig.server.json",
     "build": "npm run build:next && npm run build:server",
-    "start": "NODE_ENV=production node dist/main.js"
+    "start": "node -e \"process.env.NODE_ENV='production'; require('./dist/server/main.js')\""
   },
   "dependencies": {
     "@nestjs/common": "^12.7.0",
