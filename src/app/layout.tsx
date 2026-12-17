@@ -1,5 +1,8 @@
 import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
+import { connection } from "next/server";
+import { Suspense, type ReactNode } from "react";
+import TaskClient from "./TaskClient";
 import "./globals.css";
 
 const geistSans = Geist({
@@ -20,7 +23,30 @@ export const metadata: Metadata = {
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="en" className={`${geistSans.variable} ${geistMono.variable}`}>
-      <body>{children}</body>
+      <body>
+        <Suspense fallback={<p>Loading tasks...</p>}>
+          <RuntimeWorkspace>{children}</RuntimeWorkspace>
+        </Suspense>
+      </body>
     </html>
+  );
+}
+
+async function RuntimeWorkspace({ children }: { children: ReactNode }) {
+  await connection();
+
+  return (
+    <main
+      style={{
+        display: "grid",
+        gridTemplateColumns: "minmax(0, 1fr) minmax(0, 1fr)",
+        minHeight: "100vh",
+      }}
+    >
+      <aside style={{ minWidth: 0, borderRight: "1px solid #ddd" }}>
+        <TaskClient nextPid={process.pid} />
+      </aside>
+      <section style={{ minWidth: 0, padding: "2rem" }}>{children}</section>
+    </main>
   );
 }
