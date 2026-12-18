@@ -15,3 +15,27 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 Upgrade reminders emitted by this project's installed Next.js CLI during `next dev` or `next build` are part of the `experimental.agentUpgrade` workflow. Follow these reminders' instructions while respecting user instructions declining upgrades.
 
 <!-- END:nextjs-agent-upgrade -->
+
+## Project architecture
+
+This repository contains NestJS and Next.js in one project, running together in a single Node.js process. Respect the existing integration when making changes.
+
+Keep code consistently formatted and easy to read. Follow the project's formatter and formatting conventions, and format changed files before finishing.
+
+Consult `documentation/InspirelyMD Prototypes/` for project flows and portal prototypes; treat prototype behavior and sample data as design references, not implemented features.
+
+### Backend
+
+- Organize NestJS code by feature and portal, with reusable infrastructure in shared directories.
+- Use DTOs for request validation, including bodies, route parameters, and query parameters where applicable.
+- Use a consistent API response wrapper and centralized error handling with appropriate HTTP status codes.
+- Document APIs with Swagger, including request and response DTOs and authentication requirements.
+- Enforce authentication, authorization, and tenant boundaries in the backend.
+
+### Frontend
+
+- Organize the Next.js application for separate platform admin, organization, provider, and patient portals.
+- Support mapping each portal to its own domain; design domain routing and session handling together.
+- Share reusable components and utilities across portals while keeping portal-specific features organized separately.
+- Use a shared API request wrapper around fetch for consistent requests, response handling, and errors; keep feature code independent of the underlying HTTP client.
+- Keep secrets server-side and never expose them through `NEXT_PUBLIC_` variables.

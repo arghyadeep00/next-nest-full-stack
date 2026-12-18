@@ -1,13 +1,12 @@
 generator client {
-  provider = "prisma-client"
-  output   = "./generated/prisma"
+  provider     = "prisma-client"
+  output       = "./generated/prisma"
   moduleFormat = "cjs"
 }
 
 datasource db {
   provider = "postgresql"
 }
-
 
 enum Status {
   ACTIVE
@@ -93,83 +92,82 @@ enum InvitationStatus {
   EXPIRED
 }
 
-
 model admin {
-  id            Int               @id @default(autoincrement())
-  uid           String            @unique @default(uuid())
-  name          String
-  email         String            @unique
-  password_hash String
-  type          PlatformAdminType @default(ADMIN)
-  status        Status            @default(ACTIVE)
-  deleted_at    DateTime?
-  created_at    DateTime          @default(now())
-  updated_at    DateTime          @updatedAt
+  id                                 Int                             @id @default(autoincrement())
+  uid                                String                          @unique @default(uuid())
+  name                               String
+  email                              String                          @unique
+  password_hash                      String
+  type                               PlatformAdminType               @default(ADMIN)
+  status                             Status                          @default(ACTIVE)
+  deleted_at                         DateTime?
+  created_at                         DateTime                        @default(now())
+  updated_at                         DateTime                        @updatedAt
 
-  sessions                          admin_session[]                @relation("AdminSessions")
-  created_sessions                  admin_session[]                @relation("SessionCreator")
-  login_attempts                    platform_admin_login_attempt[] @relation("AdminLoginAttempts")
-  initiated_onboarding_applications onboarding_application[]       @relation("OnboardingInitiatedByAdmin")
+  sessions                           admin_session[]                 @relation("AdminSessions")
+  created_sessions                   admin_session[]                 @relation("SessionCreator")
+  login_attempts                     platform_admin_login_attempt[]  @relation("AdminLoginAttempts")
+  initiated_onboarding_applications  onboarding_application[]        @relation("OnboardingInitiatedByAdmin")
 
   @@index([status])
   @@index([type, status])
 }
 
 model admin_session {
-  id  Int    @id @default(autoincrement())
-  uid String @unique @default(uuid())
+  id                       Int                            @id @default(autoincrement())
+  uid                      String                         @unique @default(uuid())
 
-  platform_admin_id Int
-  platform_admin    admin @relation("AdminSessions", fields: [platform_admin_id], references: [id], onDelete: Cascade)
+  platform_admin_uid       String
+  platform_admin           admin                          @relation("AdminSessions", fields: [platform_admin_uid], references: [uid], onDelete: Cascade)
 
-  refresh_token_hash String
-  family_uid         String
+  refresh_token_hash       String
+  family_uid               String
 
-  replaced_by_session_id Int?           @unique
-  replaced_by            admin_session? @relation("SessionReplacement", fields: [replaced_by_session_id], references: [id], onDelete: SetNull)
-  replaces               admin_session? @relation("SessionReplacement")
+  replaced_by_session_uid  String?                        @unique
+  replaced_by              admin_session?                 @relation("SessionReplacement", fields: [replaced_by_session_uid], references: [uid], onDelete: SetNull)
+  replaces                 admin_session?                 @relation("SessionReplacement")
 
-  expires_at DateTime
-  revoked_at DateTime?
-  created_at DateTime  @default(now())
+  expires_at               DateTime
+  revoked_at               DateTime?
+  created_at               DateTime                       @default(now())
 
-  created_by Int?
-  creator    admin? @relation("SessionCreator", fields: [created_by], references: [id], onDelete: SetNull)
+  created_by_uid           String?
+  creator                  admin?                         @relation("SessionCreator", fields: [created_by_uid], references: [uid], onDelete: SetNull)
 
   // The creator is a platform admin. Keep this for audit/display purposes.
-  created_by_admin_type PlatformAdminType?
+  created_by_admin_type    PlatformAdminType?
 
-  login_attempt platform_admin_login_attempt? @relation("LoginAttemptSession")
+  login_attempt            platform_admin_login_attempt?  @relation("LoginAttemptSession")
 
-  @@index([platform_admin_id])
+  @@index([platform_admin_uid])
   @@index([family_uid])
   @@index([expires_at])
   @@index([revoked_at])
 }
 
 model platform_admin_login_attempt {
-  id  Int    @id @default(autoincrement())
-  uid String @unique @default(uuid())
+  id                    Int                 @id @default(autoincrement())
+  uid                   String              @unique @default(uuid())
 
-  platform_admin_id Int?
-  platform_admin    admin? @relation("AdminLoginAttempts", fields: [platform_admin_id], references: [id], onDelete: SetNull)
+  platform_admin_uid    String?
+  platform_admin        admin?              @relation("AdminLoginAttempts", fields: [platform_admin_uid], references: [uid], onDelete: SetNull)
 
-  email           String
-  identifier_hash String
-  status          LoginAttemptStatus
-  failure_reason  String?
-  ip_address      String?
-  user_agent      String?
-  attempted_at    DateTime           @default(now())
+  email                 String
+  identifier_hash       String
+  status                LoginAttemptStatus
+  failure_reason        String?
+  ip_address            String?
+  user_agent            String?
+  attempted_at          DateTime            @default(now())
 
-  session_id Int?           @unique
-  session    admin_session? @relation("LoginAttemptSession", fields: [session_id], references: [id], onDelete: SetNull)
+  session_uid           String?             @unique
+  session               admin_session?      @relation("LoginAttemptSession", fields: [session_uid], references: [uid], onDelete: SetNull)
 
-  created_by           Int?
-  created_by_user_type CreatedByUserType?
-  created_at           DateTime           @default(now())
+  created_by            Int?
+  created_by_user_type  CreatedByUserType?
+  created_at            DateTime            @default(now())
 
-  @@index([platform_admin_id])
+  @@index([platform_admin_uid])
   @@index([identifier_hash, attempted_at])
   @@index([ip_address, attempted_at])
   @@index([attempted_at])
@@ -180,338 +178,337 @@ model platform_admin_login_attempt {
 // -----------------------------------------------------------------------------
 
 model onboarding_application {
-  id  Int    @id @default(autoincrement())
-  uid String @unique @default(uuid())
+  id                               Int                                @id @default(autoincrement())
+  uid                              String                             @unique @default(uuid())
 
-  initiated_by_type              OnboardingInitiatedByType
-  initiated_by_platform_admin_id Int?
-  initiated_by_platform_admin    admin?                    @relation("OnboardingInitiatedByAdmin", fields: [initiated_by_platform_admin_id], references: [id], onDelete: SetNull)
+  initiated_by_type                OnboardingInitiatedByType
+  initiated_by_platform_admin_uid  String?
+  initiated_by_platform_admin      admin?                             @relation("OnboardingInitiatedByAdmin", fields: [initiated_by_platform_admin_uid], references: [uid], onDelete: SetNull)
 
-  initiated_by_customer_contact String
+  initiated_by_customer_contact    String
 
   // Set this when the application is for an already existing central account.
-  existing_central_account_id Int?
-  existing_central_account    central_account? @relation("ExistingCentralAccount", fields: [existing_central_account_id], references: [id], onDelete: SetNull)
+  existing_central_account_uid     String?
+  existing_central_account         central_account?                   @relation("ExistingCentralAccount", fields: [existing_central_account_uid], references: [uid], onDelete: SetNull)
 
-  central_account_name String?
-  organization_name    String?
-  initial_center_name  String?
-  owner_name           String?
-  owner_email          String
-  owner_phone          String?
+  central_account_name             String?
+  organization_name                String?
+  initial_center_name              String?
+  owner_name                       String?
+  owner_email                      String
+  owner_phone                      String?
 
-  status           OnboardingApplicationStatus @default(DRAFT)
-  reviewed_by_id   Int?
-  reviewed_at      DateTime?
-  rejection_reason String?
+  status                           OnboardingApplicationStatus        @default(DRAFT)
+  reviewed_by_id                   Int?
+  reviewed_at                      DateTime?
+  rejection_reason                 String?
 
-  created_at           DateTime           @default(now())
-  updated_at           DateTime           @updatedAt
-  created_by           Int?
-  created_by_user_type CreatedByUserType?
+  created_at                       DateTime                           @default(now())
+  updated_at                       DateTime                           @updatedAt
+  created_by                       Int?
+  created_by_user_type             CreatedByUserType?
 
-  events                onboarding_event[]
-  provisioning_attempts onboarding_provisioning_attempt[]
-  invitations           organization_user_invitation[]
+  events                           onboarding_event[]
+  provisioning_attempts            onboarding_provisioning_attempt[]
+  invitations                      organization_user_invitation[]
 
-  @@index([initiated_by_platform_admin_id])
-  @@index([existing_central_account_id])
+  @@index([initiated_by_platform_admin_uid])
+  @@index([existing_central_account_uid])
   @@index([owner_email])
   @@index([status])
   @@index([created_at])
 }
 
 model onboarding_event {
-  id  Int    @id @default(autoincrement())
-  uid String @unique @default(uuid())
+  id                          Int                     @id @default(autoincrement())
+  uid                         String                  @unique @default(uuid())
 
-  onboarding_application_id Int
-  onboarding_application    onboarding_application @relation(fields: [onboarding_application_id], references: [id], onDelete: Cascade)
+  onboarding_application_uid  String
+  onboarding_application      onboarding_application  @relation(fields: [onboarding_application_uid], references: [uid], onDelete: Cascade)
 
-  event_type           String
-  description          String?
-  actor_type           OnboardingActorType
-  actor_id             Int?
-  metadata             Json?
-  occurred_at          DateTime            @default(now())
-  created_by           Int?
-  created_by_user_type CreatedByUserType?
-  created_at           DateTime            @default(now())
+  event_type                  String
+  description                 String?
+  actor_type                  OnboardingActorType
+  actor_id                    Int?
+  metadata                    Json?
+  occurred_at                 DateTime                @default(now())
+  created_by                  Int?
+  created_by_user_type        CreatedByUserType?
+  created_at                  DateTime                @default(now())
 
-  @@index([onboarding_application_id, occurred_at])
+  @@index([onboarding_application_uid, occurred_at])
   @@index([event_type])
   @@index([actor_type, actor_id])
 }
 
 model onboarding_provisioning_attempt {
-  id  Int    @id @default(autoincrement())
-  uid String @unique @default(uuid())
+  id                          Int                        @id @default(autoincrement())
+  uid                         String                     @unique @default(uuid())
 
-  onboarding_application_id Int
-  onboarding_application    onboarding_application @relation(fields: [onboarding_application_id], references: [id], onDelete: Cascade)
+  onboarding_application_uid  String
+  onboarding_application      onboarding_application     @relation(fields: [onboarding_application_uid], references: [uid], onDelete: Cascade)
 
-  idempotency_key String @unique
+  idempotency_key             String                     @unique
 
-  central_account_id Int?
-  central_account    central_account? @relation(fields: [central_account_id], references: [id], onDelete: SetNull)
+  central_account_uid         String?
+  central_account             central_account?           @relation(fields: [central_account_uid], references: [uid], onDelete: SetNull)
 
-  organization_id Int?
-  organization    organization? @relation(fields: [organization_id], references: [id], onDelete: SetNull)
+  organization_uid            String?
+  organization                organization?              @relation(fields: [organization_uid], references: [uid], onDelete: SetNull)
 
-  center_id Int?
-  center    center? @relation(fields: [center_id], references: [id], onDelete: SetNull)
+  center_uid                  String?
+  center                      center?                    @relation(fields: [center_uid], references: [uid], onDelete: SetNull)
 
-  owner_user_id Int?
-  owner_user    organization_user? @relation("ProvisionedOwnerUser", fields: [owner_user_id], references: [id], onDelete: SetNull)
+  owner_user_uid              String?
+  owner_user                  organization_user?         @relation("ProvisionedOwnerUser", fields: [owner_user_uid], references: [uid], onDelete: SetNull)
 
-  status               ProvisioningAttemptStatus @default(PENDING)
-  error_message        String?
-  started_at           DateTime?
-  completed_at         DateTime?
-  created_by           Int?
-  created_by_user_type CreatedByUserType?
-  created_at           DateTime                  @default(now())
+  status                      ProvisioningAttemptStatus  @default(PENDING)
+  error_message               String?
+  started_at                  DateTime?
+  completed_at                DateTime?
+  created_by                  Int?
+  created_by_user_type        CreatedByUserType?
+  created_at                  DateTime                   @default(now())
 
-  @@index([onboarding_application_id])
-  @@index([central_account_id])
-  @@index([organization_id])
-  @@index([center_id])
-  @@index([owner_user_id])
+  @@index([onboarding_application_uid])
+  @@index([central_account_uid])
+  @@index([organization_uid])
+  @@index([center_uid])
+  @@index([owner_user_uid])
   @@index([status])
 }
 
 model central_account {
-  id  Int    @id @default(autoincrement())
-  uid String @unique @default(uuid())
+  id                       Int                                      @id @default(autoincrement())
+  uid                      String                                   @unique @default(uuid())
 
-  owner_user_id Int?
-  owner_user    organization_user? @relation("CentralAccountOwner", fields: [owner_user_id], references: [id], onDelete: SetNull)
+  owner_user_uid           String?
+  owner_user               organization_user?                       @relation("CentralAccountOwner", fields: [owner_user_uid], references: [uid], onDelete: SetNull)
 
-  name                 String
-  status               Status             @default(ACTIVE)
-  created_by           Int?
-  created_by_user_type CreatedByUserType?
-  created_at           DateTime           @default(now())
-  updated_at           DateTime           @updatedAt
+  name                     String
+  status                   Status                                   @default(ACTIVE)
+  created_by               Int?
+  created_by_user_type     CreatedByUserType?
+  created_at               DateTime                                 @default(now())
+  updated_at               DateTime                                 @updatedAt
 
-  organizations           organization[]
-  centers                 center[]
-  users                   organization_user[]                     @relation("CentralAccountUsers")
-  organization_accesses   organization_user_organization_access[]
-  center_accesses         organization_user_access[]
-  invitations             organization_user_invitation[]
-  onboarding_applications onboarding_application[]                @relation("ExistingCentralAccount")
-  provisioning_attempts   onboarding_provisioning_attempt[]
+  organizations            organization[]
+  centers                  center[]
+  users                    organization_user[]                      @relation("CentralAccountUsers")
+  organization_accesses    organization_user_organization_access[]
+  center_accesses          organization_user_access[]
+  invitations              organization_user_invitation[]
+  onboarding_applications  onboarding_application[]                 @relation("ExistingCentralAccount")
+  provisioning_attempts    onboarding_provisioning_attempt[]
 
-  @@index([owner_user_id])
+  @@index([owner_user_uid])
   @@index([status])
 }
 
 model organization {
-  id  Int    @id @default(autoincrement())
-  uid String @unique @default(uuid())
+  id                     Int                                      @id @default(autoincrement())
+  uid                    String                                   @unique @default(uuid())
 
-  central_account_id Int
-  central_account    central_account @relation(fields: [central_account_id], references: [id], onDelete: Cascade)
+  central_account_uid    String
+  central_account        central_account                          @relation(fields: [central_account_uid], references: [uid], onDelete: Cascade)
 
-  name                 String
-  status               Status             @default(ACTIVE)
-  created_by           Int?
-  created_by_user_type CreatedByUserType?
-  created_at           DateTime           @default(now())
-  updated_at           DateTime           @updatedAt
+  name                   String
+  status                 Status                                   @default(ACTIVE)
+  created_by             Int?
+  created_by_user_type   CreatedByUserType?
+  created_at             DateTime                                 @default(now())
+  updated_at             DateTime                                 @updatedAt
 
-  centers               center[]
-  user_accesses         organization_user_access[]
-  organization_accesses organization_user_organization_access[]
-  provisioning_attempts onboarding_provisioning_attempt[]
+  centers                center[]
+  user_accesses          organization_user_access[]
+  organization_accesses  organization_user_organization_access[]
+  provisioning_attempts  onboarding_provisioning_attempt[]
 
   // Composite key is used by child relations to enforce tenant consistency.
-  @@unique([id, central_account_id])
-  @@index([central_account_id])
+  @@unique([uid, central_account_uid])
+  @@index([central_account_uid])
   @@index([status])
 }
 
 model center {
-  id  Int    @id @default(autoincrement())
-  uid String @unique @default(uuid())
+  id                     Int                                @id @default(autoincrement())
+  uid                    String                             @unique @default(uuid())
 
-  central_account_id Int
-  central_account    central_account @relation(fields: [central_account_id], references: [id], onDelete: Cascade)
+  central_account_uid    String
+  central_account        central_account                    @relation(fields: [central_account_uid], references: [uid], onDelete: Cascade)
 
-  organization_id Int
-  organization    organization @relation(fields: [organization_id, central_account_id], references: [id, central_account_id], onDelete: Cascade)
+  organization_uid       String
+  organization           organization                       @relation(fields: [organization_uid, central_account_uid], references: [uid, central_account_uid], onDelete: Cascade)
 
-  name                 String
-  timezone             String             @default("Asia/Kolkata")
-  address              String?
-  phone                String?
-  status               Status             @default(ACTIVE)
-  created_by           Int?
-  created_by_user_type CreatedByUserType?
-  created_at           DateTime           @default(now())
-  updated_at           DateTime           @updatedAt
+  name                   String
+  timezone               String                             @default("Asia/Kolkata")
+  address                String?
+  phone                  String?
+  status                 Status                             @default(ACTIVE)
+  created_by             Int?
+  created_by_user_type   CreatedByUserType?
+  created_at             DateTime                           @default(now())
+  updated_at             DateTime                           @updatedAt
 
-  user_accesses         organization_user_access[]
-  provisioning_attempts onboarding_provisioning_attempt[]
+  user_accesses          organization_user_access[]
+  provisioning_attempts  onboarding_provisioning_attempt[]
 
-  @@unique([id, organization_id, central_account_id])
-  @@index([central_account_id])
-  @@index([organization_id])
+  @@unique([uid, organization_uid, central_account_uid])
+  @@index([central_account_uid])
+  @@index([organization_uid])
   @@index([status])
 }
 
 model organization_user {
-  id  Int    @id @default(autoincrement())
-  uid String @unique @default(uuid())
+  id                      Int                                      @id @default(autoincrement())
+  uid                     String                                   @unique @default(uuid())
 
-  central_account_id Int
-  central_account    central_account @relation("CentralAccountUsers", fields: [central_account_id], references: [id], onDelete: Cascade)
+  central_account_uid     String
+  central_account         central_account                          @relation("CentralAccountUsers", fields: [central_account_uid], references: [uid], onDelete: Cascade)
 
-  name                 String
-  type                 OrganizationUserType @default(STAFF)
-  email                String
-  password_hash        String?
-  status               Status               @default(ACTIVE)
-  deleted_at           DateTime?
-  last_login_at        DateTime?
-  created_at           DateTime             @default(now())
-  updated_at           DateTime             @updatedAt
-  created_by           Int?
-  created_by_user_type CreatedByUserType?
+  name                    String
+  type                    OrganizationUserType                     @default(STAFF)
+  email                   String
+  password_hash           String?
+  status                  Status                                   @default(ACTIVE)
+  deleted_at              DateTime?
+  last_login_at           DateTime?
+  created_at              DateTime                                 @default(now())
+  updated_at              DateTime                                 @updatedAt
+  created_by              Int?
+  created_by_user_type    CreatedByUserType?
 
-  owned_central_accounts central_account[]                       @relation("CentralAccountOwner")
-  center_accesses        organization_user_access[]
-  organization_accesses  organization_user_organization_access[]
-  provisioning_attempts  onboarding_provisioning_attempt[]       @relation("ProvisionedOwnerUser")
-  sessions               organization_user_session[]
-  accepted_invitations   organization_user_invitation[]          @relation("InvitationAcceptedUser")
+  owned_central_accounts  central_account[]                        @relation("CentralAccountOwner")
+  center_accesses         organization_user_access[]
+  organization_accesses   organization_user_organization_access[]
+  provisioning_attempts   onboarding_provisioning_attempt[]        @relation("ProvisionedOwnerUser")
+  sessions                organization_user_session[]
+  accepted_invitations    organization_user_invitation[]           @relation("InvitationAcceptedUser")
 
-  @@unique([id, central_account_id])
-  @@unique([central_account_id, email])
-  @@index([central_account_id])
+  @@unique([uid, central_account_uid])
+  @@unique([central_account_uid, email])
+  @@index([central_account_uid])
   @@index([status])
   @@index([email])
 }
 
 model organization_user_access {
-  id  Int    @id @default(autoincrement())
-  uid String @unique @default(uuid())
+  id                    Int                     @id @default(autoincrement())
+  uid                   String                  @unique @default(uuid())
 
-  user_id Int
-  user    organization_user @relation(fields: [user_id, central_account_id], references: [id, central_account_id], onDelete: Cascade)
+  user_uid              String
+  user                  organization_user       @relation(fields: [user_uid, central_account_uid], references: [uid, central_account_uid], onDelete: Cascade)
 
-  center_id Int
-  center    center @relation(fields: [center_id, organization_id, central_account_id], references: [id, organization_id, central_account_id], onDelete: Cascade)
+  center_uid            String
+  center                center                  @relation(fields: [center_uid, organization_uid, central_account_uid], references: [uid, organization_uid, central_account_uid], onDelete: Cascade)
 
-  organization_id Int
-  organization    organization @relation(fields: [organization_id, central_account_id], references: [id, central_account_id], onDelete: Cascade)
+  organization_uid      String
+  organization          organization            @relation(fields: [organization_uid, central_account_uid], references: [uid, central_account_uid], onDelete: Cascade)
 
-  central_account_id Int
-  central_account    central_account @relation(fields: [central_account_id], references: [id], onDelete: Cascade)
+  central_account_uid   String
+  central_account       central_account         @relation(fields: [central_account_uid], references: [uid], onDelete: Cascade)
 
-  role                 OrganizationAccessRole
-  status               Status                 @default(ACTIVE)
-  valid_from           DateTime?
-  valid_to             DateTime?
-  created_by           Int?
-  created_by_user_type CreatedByUserType?
-  created_at           DateTime               @default(now())
-  updated_at           DateTime               @updatedAt
+  role                  OrganizationAccessRole
+  status                Status                  @default(ACTIVE)
+  valid_from            DateTime?
+  valid_to              DateTime?
+  created_by            Int?
+  created_by_user_type  CreatedByUserType?
+  created_at            DateTime                @default(now())
+  updated_at            DateTime                @updatedAt
 
-  @@unique([user_id, center_id])
-  @@index([user_id])
-  @@index([center_id])
-  @@index([organization_id])
-  @@index([central_account_id])
+  @@unique([user_uid, center_uid])
+  @@index([user_uid])
+  @@index([center_uid])
+  @@index([organization_uid])
+  @@index([central_account_uid])
   @@index([role, status])
 }
 
 model organization_user_organization_access {
-  id  Int    @id @default(autoincrement())
-  uid String @unique @default(uuid())
+  id                    Int                     @id @default(autoincrement())
+  uid                   String                  @unique @default(uuid())
 
-  user_id Int
-  user    organization_user @relation(fields: [user_id, central_account_id], references: [id, central_account_id], onDelete: Cascade)
+  user_uid              String
+  user                  organization_user       @relation(fields: [user_uid, central_account_uid], references: [uid, central_account_uid], onDelete: Cascade)
 
-  organization_id Int
-  organization    organization @relation(fields: [organization_id, central_account_id], references: [id, central_account_id], onDelete: Cascade)
+  organization_uid      String
+  organization          organization            @relation(fields: [organization_uid, central_account_uid], references: [uid, central_account_uid], onDelete: Cascade)
 
-  central_account_id Int
-  central_account    central_account @relation(fields: [central_account_id], references: [id], onDelete: Cascade)
+  central_account_uid   String
+  central_account       central_account         @relation(fields: [central_account_uid], references: [uid], onDelete: Cascade)
 
-  role                 OrganizationAccessRole @default(ORG_ADMIN)
-  status               Status                 @default(ACTIVE)
-  valid_from           DateTime?
-  valid_to             DateTime?
-  created_by           Int?
-  created_by_user_type CreatedByUserType?
-  created_at           DateTime               @default(now())
-  updated_at           DateTime               @updatedAt
+  role                  OrganizationAccessRole  @default(ORG_ADMIN)
+  status                Status                  @default(ACTIVE)
+  valid_from            DateTime?
+  valid_to              DateTime?
+  created_by            Int?
+  created_by_user_type  CreatedByUserType?
+  created_at            DateTime                @default(now())
+  updated_at            DateTime                @updatedAt
 
-  @@unique([user_id, organization_id])
-  @@index([user_id])
-  @@index([organization_id])
-  @@index([central_account_id])
+  @@unique([user_uid, organization_uid])
+  @@index([user_uid])
+  @@index([organization_uid])
+  @@index([central_account_uid])
   @@index([role, status])
 }
 
 model organization_user_session {
-  id  Int    @id @default(autoincrement())
-  uid String @unique @default(uuid())
+  id                       Int                         @id @default(autoincrement())
+  uid                      String                      @unique @default(uuid())
 
-  organization_user_id Int
-  organization_user    organization_user @relation(fields: [organization_user_id], references: [id], onDelete: Cascade)
+  organization_user_uid    String
+  organization_user        organization_user           @relation(fields: [organization_user_uid], references: [uid], onDelete: Cascade)
 
-  refresh_token_hash     String
-  family_uid             String
-  replaced_by_session_id Int?                       @unique
-  replaced_by            organization_user_session? @relation("OrganizationSessionReplacement", fields: [replaced_by_session_id], references: [id], onDelete: SetNull)
-  replaces               organization_user_session? @relation("OrganizationSessionReplacement")
+  refresh_token_hash       String
+  family_uid               String
+  replaced_by_session_uid  String?                     @unique
+  replaced_by              organization_user_session?  @relation("OrganizationSessionReplacement", fields: [replaced_by_session_uid], references: [uid], onDelete: SetNull)
+  replaces                 organization_user_session?  @relation("OrganizationSessionReplacement")
 
-  expires_at DateTime
-  revoked_at DateTime?
-  created_at DateTime  @default(now())
-  ip_address String?
-  user_agent String?
+  expires_at               DateTime
+  revoked_at               DateTime?
+  created_at               DateTime                    @default(now())
+  ip_address               String?
+  user_agent               String?
 
-  @@index([organization_user_id])
+  @@index([organization_user_uid])
   @@index([family_uid])
   @@index([expires_at])
   @@index([revoked_at])
 }
 
-
 model organization_user_invitation {
-  id  Int    @id @default(autoincrement())
-  uid String @unique @default(uuid())
+  id                          Int                      @id @default(autoincrement())
+  uid                         String                   @unique @default(uuid())
 
-  onboarding_application_id Int?
-  onboarding_application    onboarding_application? @relation(fields: [onboarding_application_id], references: [id], onDelete: SetNull)
+  onboarding_application_uid  String?
+  onboarding_application      onboarding_application?  @relation(fields: [onboarding_application_uid], references: [uid], onDelete: SetNull)
 
-  central_account_id Int?
-  central_account    central_account? @relation(fields: [central_account_id], references: [id], onDelete: Cascade)
+  central_account_uid         String?
+  central_account             central_account?         @relation(fields: [central_account_uid], references: [uid], onDelete: Cascade)
 
-  intended_email String
-  role_purpose   InvitationRolePurpose
-  token_hash     String                @unique
-  expires_at     DateTime
-  accepted_at    DateTime?
-  revoked_at     DateTime?
-  status         InvitationStatus      @default(PENDING)
+  intended_email              String
+  role_purpose                InvitationRolePurpose
+  token_hash                  String                   @unique
+  expires_at                  DateTime
+  accepted_at                 DateTime?
+  revoked_at                  DateTime?
+  status                      InvitationStatus         @default(PENDING)
 
-  accepted_user_id Int?
-  accepted_user    organization_user? @relation("InvitationAcceptedUser", fields: [accepted_user_id], references: [id], onDelete: SetNull)
+  accepted_user_uid           String?
+  accepted_user               organization_user?       @relation("InvitationAcceptedUser", fields: [accepted_user_uid], references: [uid], onDelete: SetNull)
 
-  created_by           Int?
-  created_by_user_type CreatedByUserType?
-  created_at           DateTime           @default(now())
-  updated_at           DateTime           @updatedAt
+  created_by                  Int?
+  created_by_user_type        CreatedByUserType?
+  created_at                  DateTime                 @default(now())
+  updated_at                  DateTime                 @updatedAt
 
-  @@index([onboarding_application_id])
-  @@index([central_account_id])
+  @@index([onboarding_application_uid])
+  @@index([central_account_uid])
   @@index([intended_email])
   @@index([status])
   @@index([expires_at])
-  @@index([accepted_user_id])
+  @@index([accepted_user_uid])
 }
