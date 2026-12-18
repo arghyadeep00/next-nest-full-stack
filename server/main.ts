@@ -10,7 +10,8 @@ async function bootstrap() {
 
   await app.listen(3000);
   console.log(
-    `🚀 Single Runtime Ready on http://localhost:3000 | Master PID: ${process.pid}`,
+    `Single Runtime Ready on http://localhost:3000 | Master PID: ${process.pid}`,
   );
 }
+
 bootstrap();

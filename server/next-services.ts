@@ -1,8 +1,8 @@
 import type { INestApplication, Type } from "@nestjs/common";
-import { TasksService } from "./modules/tasks/tasks.service";
+// import { TasksService } from "./modules/tasks/tasks.service";
 
 const nextServiceTokens = {
-  tasks: TasksService,
+  // tasks: TasksService,
 } satisfies Record<string, Type<unknown>>;
 
 export type NextServiceRegistry = {
@@ -17,9 +17,9 @@ type Runtime = typeof globalThis & {
 
 export function registerNextServices(app: INestApplication): void {
   const services: Record<string, unknown> = {};
-  for (const [name, token] of Object.entries(nextServiceTokens)) {
-    services[name] = app.get(token, { strict: false });
-  }
+  // for (const [name, token] of Object.entries(nextServiceTokens)) {
+  //   services[name] = app.get(token, { strict: false });
+  // }
   (globalThis as Runtime).__nextServices = services;
 }
 

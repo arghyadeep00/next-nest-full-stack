@@ -18,6 +18,7 @@ import { HttpExceptionFilter } from "../../common/http-exception.filter";
 @UseGuards(ApiKeyGuard)
 @UseInterceptors(TransformInterceptor)
 @UseFilters(HttpExceptionFilter)
+
 export class TasksController {
   constructor(private readonly tasksService: TasksService) {}
 
