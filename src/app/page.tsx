@@ -1,4 +1,4 @@
-import OnboardingForm from "./clinic/onboarding/onboarding-form";
+import OnboardingForm from "./clinic/(auth)/onboarding/onboarding-form";
 
 export default function HomePage() {
   return <OnboardingForm />;

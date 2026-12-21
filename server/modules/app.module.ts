@@ -6,6 +6,7 @@ import { ConfigModule } from "@nestjs/config";
 import { PrismaModule } from "./prisma/prisma.module";
 import { AuthModule } from "./admin/auth/auth.module";
 import { ClinicModule } from "./clinic/clinic.module";
+import { ClinicAuthModule } from "./auth/clinic-auth.module";
 @Module({
   imports: [
     ConfigModule.forRoot({
@@ -15,6 +16,7 @@ import { ClinicModule } from "./clinic/clinic.module";
     PrismaModule,
     // TasksModule,
     AuthModule,
+    ClinicAuthModule,
     ClinicModule,
     NextModule,
   ],

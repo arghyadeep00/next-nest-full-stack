@@ -121,13 +121,15 @@
 
 **Usage:** Holds the customer’s main tenant account.
 
+**Status values:** `PENDING`, `ACTIVE`, `INACTIVE`, and `SUSPENDED`. Customer onboarding creates linked account, organization, center, owner, and access rows as pending; admin approval activates them together.
+
 | Column | Example value |
 | --- | --- |
 | id | 1 |
 | uid | CA01 |
-| owner_user_id? | U01 |
+| owner_user_uid? | U01 |
 | name | Wellness Group |
-| status | active |
+| status | pending / active / inactive / suspended |
 | created_by | - |
 | created_by_user_type | system |
 | created_at | 2026-12-12T00:00Z |
@@ -140,9 +142,9 @@
 | --- | --- |
 | id | 1 |
 | uid | ORG01 |
-| central_account_id | CA01 |
+| central_account_uid | CA01 |
 | name | Wellness Texas |
-| status | active |
+| status | pending / active / inactive / suspended |
 | created_by | - |
 | created_by_user_type | system |
 | created_at | 2026-12-12T00:00Z |
@@ -155,11 +157,13 @@
 | --- | --- |
 | id | 1 |
 | uid | C01 |
-| central_account_id | CA01 |
-| organization_id | ORG01 |
+| central_account_uid | CA01 |
+| organization_uid | ORG01 |
 | name | Hurst Clinic |
+| address | 100 Main Street, Hurst, TX 76053 |
+| phone | +1 (555) 010-0200 |
 | timezone | America/Chicago |
-| status | active |
+| status | pending / active / inactive / suspended |
 | created_by | - |
 | created_by_user_type | system |
 | created_at | 2026-12-12T00:00Z |
@@ -172,13 +176,11 @@
 | --- | --- |
 | id | 1 |
 | uid | U01 |
-| central_account_id | CA01 |
+| central_account_uid | CA01 |
 | name | Clinic Admin |
 | email | admin@example.test |
-| status | active |
-| password_hash? | — |
-| email_verified_at? | — |
-| phone_verified_at? | — |
+| status | pending / active / inactive / suspended |
+| password_hash | bcrypt hash |
 | created_by | - |
 | created_by_user_type | system |
 | created_at | 2026-12-12T00:00Z |
@@ -187,15 +189,17 @@
 
 **Usage:** Grants a staff user access to a specific center.
 
+Onboarding-specific data is limited by the current Prisma schema: center address is a single `address` value with `phone` and `timezone`; separate city/state/postal fields and organization legal/display names are not modeled. The owner's phone is recorded on `onboarding_application.owner_phone`.
+
 | Column | Example value |
 | --- | --- |
 | id | 1 |
 | uid | UA01 |
-| user_id | U01 |
-| center_id | C01 |
-| organization_id | ORG01 |
-| central_account_id | CA01 |
-| status | active |
+| user_uid | U01 |
+| center_uid | C01 |
+| organization_uid | ORG01 |
+| central_account_uid | CA01 |
+| status | pending / active / inactive / suspended |
 | valid_from | — |
 | valid_to | — |
 | created_by | - |
@@ -2192,15 +2196,14 @@
 | --- | --- |
 | id | 1 |
 | uid | OSES01 |
-| organization_user_id | U01 |
-| organization_user_access_id | UA01 |
+| jti (stored as uid) | OSES01 |
+| organization_user_uid | U01 |
+| central_account_uid | CA01 |
 | refresh_token_hash | secure-hash |
 | family_uid | FAM01 |
-| replaced_by_session_id? | — |
+| replaced_by_session_uid? | — |
 | expires_at | 2026-12-19T10:00Z |
 | revoked_at? | — |
-| created_by | - |
-| created_by_user_type | system |
 | created_at | 2026-12-12T00:00Z |
 
 ### provider_session
@@ -2737,7 +2740,7 @@
 
 ### onboarding_application
 
-**Usage:** Records a customer or admin onboarding request and its current status before account, organization and center provisioning.
+**Usage:** Records a customer or admin onboarding request and its status. Customer submissions create linked tenant entities and an owner in pending status; an administrator approval activates them.
 
 | Column | Example value |
 | --- | --- |

@@ -1,12 +1,12 @@
-const navyTheme =
-  "[--portal-accent:var(--color-brand-navy)] [--portal-accent-hover:var(--color-brand-navy-hover)] [--portal-accent-soft:color-mix(in_srgb,var(--color-brand-navy)_8%,white)]";
+const primaryTheme =
+  "[--portal-accent:var(--color-primary)] [--portal-accent-hover:var(--color-primary-hover)] [--portal-accent-soft:var(--color-primary-soft)]";
 
 export const portalTheme = {
   clinic:
-    "[--portal-accent:var(--color-brand-teal)] [--portal-accent-hover:var(--color-brand-teal-hover)] [--portal-accent-soft:color-mix(in_srgb,var(--color-brand-teal)_8%,white)]",
-  provider: navyTheme,
-  admin: navyTheme,
-  superAdmin: navyTheme,
-  lab: navyTheme,
-  patient: navyTheme,
+    "[--portal-accent:var(--color-accent)] [--portal-accent-hover:var(--color-accent-hover)] [--portal-accent-soft:var(--color-accent-soft)]",
+  provider: primaryTheme,
+  admin: primaryTheme,
+  superAdmin: primaryTheme,
+  lab: primaryTheme,
+  patient: primaryTheme,
 } as const;
