@@ -1041,6 +1041,39 @@
 | created_by_user_type | system |
 | created_at | 2026-12-12T00:00Z |
 
+### country — proposed
+
+**Usage:** Shared country reference data for addresses and other features.
+
+| Column | Example value |
+| --- | --- |
+| id | 1 |
+| uid | COUNTRY01 |
+| name | United States |
+| code | US |
+| status | active |
+| created_at | 2026-12-12T00:00Z |
+| updated_at | 2026-12-12T00:00Z |
+
+**Rules:** `uid` and the ISO 3166-1 alpha-2 `code` are unique.
+
+### state — proposed
+
+**Usage:** Shared state reference data belonging to a country.
+
+| Column | Example value |
+| --- | --- |
+| id | 1 |
+| uid | STATE01 |
+| country_uid | COUNTRY01 |
+| name | Texas |
+| code | TX |
+| status | active |
+| created_at | 2026-12-12T00:00Z |
+| updated_at | 2026-12-12T00:00Z |
+
+**Rules:** `country_uid` references `country.uid`. The combination of `country_uid` and `code` is unique; state codes use the country-specific subdivision code (for example, `TX` in the US).
+
 ### pharmacy
 
 **Usage:** Stores a pharmacy business or dispensing entity.
@@ -1073,21 +1106,22 @@
 
 ### pharmacy_service_area
 
-**Usage:** Records where a pharmacy can fulfill orders.
+**Usage:** Records a state where a particular pharmacy location can fulfill orders. A location can serve multiple states, and multiple locations can serve the same state.
 
 | Column | Example value |
 | --- | --- |
 | id | 1 |
 | uid | AREA01 |
-| pharmacy_id | PH-A |
-| jurisdiction | TX |
+| pharmacy_location_uid | PHLOC01 |
+| state_uid | STATE01 |
 | effective_from | — |
 | effective_to | — |
 | status | active |
-| pharmacy_location_id | PHLOC01 |
 | created_by | - |
 | created_by_user_type | system |
 | created_at | 2026-12-12T00:00Z |
+
+**Rules:** `pharmacy_location_uid` references `pharmacy_location.uid`, and `state_uid` references `state.uid`. The pharmacy is identified through the location. Preserve historical coverage periods; prevent overlapping effective periods for the same location and state. When both dates are present, `effective_to` must not be earlier than `effective_from`. Country-level and county-level coverage are outside this state-based design.
 
 ### pharmacy_product
 
@@ -2115,17 +2149,19 @@
 | --- | --- |
 | id | 1 |
 | uid | PHLOC01 |
-| pharmacy_id | PH-A |
+| pharmacy_uid | PH-A |
 | name | Example Pharmacy Texas |
 | address_line_1 | 10 Sample Street |
 | city | Austin |
-| state | TX |
+| state_uid | STATE01 |
 | postal_code | 78701 |
-| country_code | US |
+| country_uid | COUNTRY01 |
 | status | active |
 | created_by | - |
 | created_by_user_type | system |
 | created_at | 2026-12-12T00:00Z |
+
+**Rules:** `pharmacy_uid`, `state_uid`, and `country_uid` reference the respective tables' `uid` columns. The selected state must belong to the selected country. A pharmacy can have multiple locations; its physical state does not automatically grant service coverage in that state.
 
 ### pharmacy_product_medication_mapping — proposed
 

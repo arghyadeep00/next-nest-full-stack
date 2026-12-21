@@ -108,6 +108,12 @@ model admin {
   created_sessions                   admin_session[]                 @relation("SessionCreator")
   login_attempts                     platform_admin_login_attempt[]  @relation("AdminLoginAttempts")
   initiated_onboarding_applications  onboarding_application[]        @relation("OnboardingInitiatedByAdmin")
+  created_pharmacies                 pharmacy[]                      @relation("PharmacyCreator")
+  updated_pharmacies                 pharmacy[]                      @relation("PharmacyUpdater")
+  created_pharmacy_locations         pharmacy_location[]             @relation("PharmacyLocationCreator")
+  updated_pharmacy_locations         pharmacy_location[]             @relation("PharmacyLocationUpdater")
+  created_pharmacy_service_areas     pharmacy_service_area[]         @relation("PharmacyServiceAreaCreator")
+  updated_pharmacy_service_areas     pharmacy_service_area[]         @relation("PharmacyServiceAreaUpdater")
 
   @@index([status])
   @@index([type, status])
@@ -511,4 +517,107 @@ model organization_user_invitation {
   @@index([status])
   @@index([expires_at])
   @@index([accepted_user_uid])
+}
+
+model country {
+  id          Int                 @id @default(autoincrement())
+  uid         String              @unique @default(uuid())
+  name        String
+  code        String              @unique
+  status      Status              @default(ACTIVE)
+  created_at  DateTime            @default(now())
+  updated_at  DateTime            @updatedAt
+
+  states      state[]
+  locations   pharmacy_location[]
+}
+
+model state {
+  id             Int                     @id @default(autoincrement())
+  uid            String                  @unique @default(uuid())
+  country_uid    String
+  country        country                 @relation(fields: [country_uid], references: [uid], onDelete: Restrict)
+  name           String
+  code           String
+  status         Status                  @default(ACTIVE)
+  created_at     DateTime                @default(now())
+  updated_at     DateTime                @updatedAt
+
+  locations      pharmacy_location[]
+  service_areas  pharmacy_service_area[]
+
+  @@unique([country_uid, code])
+  @@unique([uid, country_uid])
+}
+
+model pharmacy {
+  id              Int                  @id @default(autoincrement())
+  uid             String               @unique @default(uuid())
+  legal_name      String
+  status          Status               @default(ACTIVE)
+  created_by      String
+  creator         admin                @relation("PharmacyCreator", fields: [created_by], references: [uid], onDelete: Restrict)
+  updated_by      String?
+  updater         admin?               @relation("PharmacyUpdater", fields: [updated_by], references: [uid], onDelete: Restrict)
+  created_at      DateTime             @default(now())
+  updated_at      DateTime             @updatedAt
+
+  locations       pharmacy_location[]
+
+  @@index([status])
+  @@index([created_by])
+  @@index([updated_by])
+}
+
+model pharmacy_location {
+  id                    Int                     @id @default(autoincrement())
+  uid                   String                  @unique @default(uuid())
+  pharmacy_uid          String
+  pharmacy              pharmacy                @relation(fields: [pharmacy_uid], references: [uid], onDelete: Restrict)
+  name                  String
+  address_line_1        String
+  city                  String
+  country_uid           String
+  country               country                 @relation(fields: [country_uid], references: [uid], onDelete: Restrict)
+  state_uid             String
+  state                 state                   @relation(fields: [state_uid, country_uid], references: [uid, country_uid], onDelete: Restrict)
+  postal_code           String
+  status                Status                  @default(ACTIVE)
+  created_by            String
+  creator               admin                   @relation("PharmacyLocationCreator", fields: [created_by], references: [uid], onDelete: Restrict)
+  updated_by            String?
+  updater               admin?                  @relation("PharmacyLocationUpdater", fields: [updated_by], references: [uid], onDelete: Restrict)
+  created_at            DateTime                @default(now())
+  updated_at            DateTime                @updatedAt
+
+  service_areas         pharmacy_service_area[]
+
+  @@index([pharmacy_uid])
+  @@index([country_uid])
+  @@index([state_uid, country_uid])
+  @@index([created_by])
+  @@index([updated_by])
+}
+
+model pharmacy_service_area {
+  id                     Int                  @id @default(autoincrement())
+  uid                    String               @unique @default(uuid())
+  pharmacy_location_uid  String
+  pharmacy_location      pharmacy_location    @relation(fields: [pharmacy_location_uid], references: [uid], onDelete: Restrict)
+  state_uid              String
+  state                  state                @relation(fields: [state_uid], references: [uid], onDelete: Restrict)
+  effective_from         DateTime?
+  effective_to           DateTime?
+  status                 Status               @default(ACTIVE)
+  created_by             String
+  creator                admin                @relation("PharmacyServiceAreaCreator", fields: [created_by], references: [uid], onDelete: Restrict)
+  updated_by             String?
+  updater                admin?               @relation("PharmacyServiceAreaUpdater", fields: [updated_by], references: [uid], onDelete: Restrict)
+  created_at             DateTime             @default(now())
+  updated_at             DateTime             @updatedAt
+
+  @@index([pharmacy_location_uid, state_uid])
+  @@index([state_uid])
+  @@index([created_by])
+  @@index([updated_by])
 }
