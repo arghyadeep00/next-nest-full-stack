@@ -204,7 +204,7 @@ export class AuthService {
       throw new ConflictException("Email already registered");
     let admin;
     try {
-      const passwordHash = await bcrypt.hash(dto.password, 12);
+      const passwordHash = await bcrypt.hash(dto.password, 10);
       admin = await withUidRetry(() =>
         this.prisma.admin.create({
           data: {
