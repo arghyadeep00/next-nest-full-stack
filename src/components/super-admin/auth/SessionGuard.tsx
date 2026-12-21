@@ -1,6 +1,6 @@
 "use client";
 
-import { api } from "@/lib/api/client";
+import { api } from "@/lib/api/super-admin/client";
 import { useRouter } from "next/navigation";
 import { useEffect } from "react";
 

@@ -14,7 +14,7 @@ import {
 } from "@mantine/core";
 import { IconShieldCheck } from "@tabler/icons-react";
 import { useRouter } from "next/navigation";
-import { api } from "@/lib/api/client";
+import { api } from "@/lib/api/super-admin/client";
 
 type PlatformAdminIdentity = {
   uid: string;

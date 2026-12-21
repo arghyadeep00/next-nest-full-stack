@@ -1,6 +1,6 @@
-import SessionGuard from "@/components/auth/SessionGuard";
-import Header from "@/components/dashboard/Header";
-import Sidebar from "@/components/dashboard/Sidebar";
+import SessionGuard from "@/components/super-admin/auth/SessionGuard";
+import Header from "@/components/super-admin/dashboard/Header";
+import Sidebar from "@/components/super-admin/dashboard/Sidebar";
 import React from "react";
 
 const DashboardLayout = ({

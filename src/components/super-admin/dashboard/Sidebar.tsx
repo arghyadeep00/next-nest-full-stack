@@ -22,39 +22,22 @@ import {
 } from "@tabler/icons-react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { api } from "@/lib/api/client";
+import { api } from "@/lib/api/super-admin/client";
 
 const menuItems = [
   { name: "Home", path: "/super-admin/home", icon: IconHome },
   {
-    name: "Exceptions",
-    path: "/super-admin/exceptions",
+    name: "Central Account",
+    path: "/super-admin/central-account",
     icon: IconAlertTriangle,
   },
-  { name: "Clinics", path: "/super-admin/clinics", icon: IconBuilding },
-  { name: "Providers", path: "/super-admin/providers", icon: IconUser },
+  { name: "Organization", path: "/super-admin/organization", icon: IconBuilding },
+  { name: "Organization User", path: "/super-admin/organization-user", icon: IconUser },
   {
-    name: "Provider groups",
-    path: "/super-admin/provider-groups",
+    name: "Center",
+    path: "/super-admin/center",
     icon: IconUsers,
   },
-  { name: "Patients", path: "/super-admin/patients", icon: IconUsers },
-  { name: "Orders", path: "/super-admin/orders", icon: IconPackage },
-  { name: "Labs", path: "/super-admin/labs", icon: IconFlask },
-  {
-    name: "Catalogue & pricing",
-    path: "/super-admin/catalogue",
-    icon: IconTag,
-  },
-  {
-    name: "Pharmacies & routing",
-    path: "/super-admin/pharmacies",
-    icon: IconTruck,
-  },
-  { name: "Forms & consents", path: "/super-admin/forms", icon: IconFileText },
-  { name: "Screening rules", path: "/super-admin/screening", icon: IconShield },
-  { name: "Billing", path: "/super-admin/billing", icon: IconCreditCard },
-  { name: "Reports", path: "/super-admin/reports", icon: IconChartBar },
   { name: "Manage Admin", path: "/super-admin/create-admin", icon: IconUserShield  },
   { name: "Settings", path: "/super-admin/settings", icon: IconSettings },
 ];
