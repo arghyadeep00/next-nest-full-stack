@@ -5,6 +5,7 @@
   "scripts": {
     "format": "prettier --write .",
     "format:check": "prettier --check .",
+    "bootstrap:admin": "ts-node -P tsconfig.server.json scripts/bootstrap-platform-admin.ts",
     "dev": "ts-node -P tsconfig.server.json server/main.ts",
     "build:next": "next build",
     "build:server": "prisma generate && tsc -p tsconfig.server.json",
@@ -23,7 +24,7 @@
     "class-transformer": "^0.5.1",
     "class-validator": "^0.15.1",
     "jsonwebtoken": "^9.0.3",
-    "nanoid": "^6.0.2",
+    "nanoid": "^3.3.18",
     "next": "16.5.1",
     "pg": "^8.23.1",
     "react": "19.3.1",
