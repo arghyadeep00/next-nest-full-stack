@@ -47,10 +47,13 @@ export default function LoginPage() {
     setErrorMessage("");
 
     try {
-      const response = await api.post<PlatformAdminIdentity>("/admin/auth/login", {
-        email: email.trim(),
-        password,
-      });
+      const response = await api.post<PlatformAdminIdentity>(
+        "/admin/auth/login",
+        {
+          email: email.trim(),
+          password,
+        },
+      );
       if (!response.success || response.data?.type !== "SUPER_ADMIN") {
         setErrorMessage(response.message ?? "Unable to sign in.");
         return;

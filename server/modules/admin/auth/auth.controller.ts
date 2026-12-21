@@ -1,8 +1,11 @@
 import {
   Body,
   Controller,
+  Delete,
   Get,
   HttpCode,
+  Param,
+  Patch,
   Post,
   Req,
   Res,
@@ -20,6 +23,7 @@ import { AdminAuthGuard, AdminRequest } from "./auth.guard";
 import { AuthService } from "./auth.service";
 import { LoginDto } from "./dto/login.dto";
 import { SignupDto } from "./dto/signup.dto";
+import { AdminUidParamDto, UpdateAdminDto } from "./dto/admin-management.dto";
 import { ApiExceptionFilter } from "../../../common/api-exception.filter";
 import { SameOriginGuard } from "./same-origin.guard";
 import {
@@ -151,5 +155,39 @@ export class AuthController {
   @ApiResponse({ status: 403, description: "Super admin required" })
   listAdmin(@Req() request: AdminRequest) {
     return this.authService.listAdmins(request.admin);
+  }
+
+  @Patch("admin/:uid")
+  @UseGuards(AdminAuthGuard)
+  @ApiCookieAuth("platform_admin_access")
+  @ApiOperation({
+    summary: "Update a normal platform admin (super admin only)",
+  })
+  @ApiResponse({
+    status: 200,
+    description: "Admin updated",
+    type: AuthResponseDto,
+  })
+  updateAdmin(
+    @Param() params: AdminUidParamDto,
+    @Body() data: UpdateAdminDto,
+    @Req() request: AdminRequest,
+  ) {
+    return this.authService.updateAdmin(params.uid, data, request.admin);
+  }
+
+  @Delete("admin/:uid")
+  @UseGuards(AdminAuthGuard)
+  @ApiCookieAuth("platform_admin_access")
+  @ApiOperation({
+    summary: "Delete a normal platform admin (super admin only)",
+  })
+  @ApiResponse({
+    status: 200,
+    description: "Admin deleted",
+    type: AuthResponseDto,
+  })
+  deleteAdmin(@Param() params: AdminUidParamDto, @Req() request: AdminRequest) {
+    return this.authService.deleteAdmin(params.uid, request.admin);
   }
 }
