@@ -8,7 +8,7 @@ const DashboardLayout = ({
 }: Readonly<{ children: React.ReactNode }>) => {
   return (
     <SessionGuard>
-      <div className="flex min-h-screen bg-amber-50">
+      <div className="flex min-h-screen bg-[#F7F8FA]">
         <Sidebar />
         <div className="flex min-w-0 flex-1 flex-col">
           <Header />

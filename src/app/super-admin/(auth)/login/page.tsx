@@ -16,6 +16,13 @@ import { IconShieldCheck } from "@tabler/icons-react";
 import { useRouter } from "next/navigation";
 import { api } from "@/lib/api/client";
 
+type PlatformAdminIdentity = {
+  uid: string;
+  name: string;
+  email: string;
+  type: "ADMIN" | "SUPER_ADMIN";
+};
+
 export default function LoginPage() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -25,8 +32,12 @@ export default function LoginPage() {
 
   useEffect(() => {
     void api
-      .get("/admin/auth/me")
-      .then(() => router.replace("/super-admin/dashboard"))
+      .get<PlatformAdminIdentity>("/admin/auth/me")
+      .then((response) => {
+        if (response.data?.type === "SUPER_ADMIN") {
+          router.replace("/super-admin/dashboard");
+        }
+      })
       .catch(() => undefined);
   }, [router]);
 
@@ -36,12 +47,11 @@ export default function LoginPage() {
     setErrorMessage("");
 
     try {
-      const response = await api.post("/admin/auth/login", {
+      const response = await api.post<PlatformAdminIdentity>("/admin/auth/login", {
         email: email.trim(),
         password,
       });
-
-      if (!response.success) {
+      if (!response.success || response.data?.type !== "SUPER_ADMIN") {
         setErrorMessage(response.message ?? "Unable to sign in.");
         return;
       }

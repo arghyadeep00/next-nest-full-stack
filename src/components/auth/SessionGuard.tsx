@@ -8,6 +8,10 @@ type SessionGuardProps = Readonly<{
   children: React.ReactNode;
 }>;
 
+type PlatformAdminIdentity = {
+  type: "ADMIN" | "SUPER_ADMIN";
+};
+
 export default function SessionGuard({ children }: SessionGuardProps) {
   const router = useRouter();
   const [isCheckingSession, setIsCheckingSession] = useState(true);
@@ -17,7 +21,11 @@ export default function SessionGuard({ children }: SessionGuardProps) {
 
     async function checkSession() {
       try {
-        await api.get("/admin/auth/me");
+        const response = await api.get<PlatformAdminIdentity>("/admin/auth/me");
+        if (response.data?.type !== "SUPER_ADMIN") {
+          await api.post("/admin/auth/logout");
+          throw new Error("Super admin access required");
+        }
         if (isCurrent) setIsCheckingSession(false);
       } catch {
         if (isCurrent) {

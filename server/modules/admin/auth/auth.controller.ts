@@ -24,6 +24,7 @@ import { ApiExceptionFilter } from "../../../common/api-exception.filter";
 import { SameOriginGuard } from "./same-origin.guard";
 import {
   AuthResponseDto,
+  AdminsResponseDto,
   ErrorResponseDto,
   LoginAttemptsResponseDto,
 } from "./dto/auth-response.dto";
@@ -136,5 +137,19 @@ export class AuthController {
   })
   me(@Req() request: AdminRequest) {
     return { success: true, data: request.admin };
+  }
+
+  @Get("list-admin")
+  @UseGuards(AdminAuthGuard)
+  @ApiCookieAuth("platform_admin_access")
+  @ApiOperation({ summary: "List all platform admins (super admin only)" })
+  @ApiResponse({
+    status: 200,
+    description: "All platform admins",
+    type: AdminsResponseDto,
+  })
+  @ApiResponse({ status: 403, description: "Super admin required" })
+  listAdmin(@Req() request: AdminRequest) {
+    return this.authService.listAdmins(request.admin);
   }
 }

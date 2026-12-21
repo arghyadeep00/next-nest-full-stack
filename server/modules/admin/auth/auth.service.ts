@@ -120,6 +120,23 @@ export class AuthService {
       );
       throw new UnauthorizedException("Invalid credentials");
     }
+    if (admin.type !== "SUPER_ADMIN") {
+      await withUidRetry(() =>
+        this.prisma.platform_admin_login_attempt.create({
+          data: {
+            uid: createUid(),
+            email,
+            identifier_hash: identifier,
+            status: "FAILED",
+            platform_admin_uid: admin.uid,
+            failure_reason: "SUPER_ADMIN_REQUIRED",
+            ip_address: request.ip,
+            user_agent: request.get("user-agent"),
+          },
+        }),
+      );
+      throw new ForbiddenException("Super admin access required");
+    }
     this.secret();
     const refreshToken = randomBytes(48).toString("base64url");
     const session = await withUidRetry(() =>
@@ -322,5 +339,24 @@ export class AuthService {
       },
     });
     return { success: true, data: attempts };
+  }
+
+  async listAdmins(actor: { type: string }) {
+    if (actor.type !== "SUPER_ADMIN")
+      throw new ForbiddenException("Super admin access required");
+
+    const admins = await this.prisma.admin.findMany({
+      orderBy: { created_at: "desc" },
+      select: {
+        uid: true,
+        name: true,
+        email: true,
+        type: true,
+        status: true,
+        created_at: true,
+        deleted_at: true,
+      },
+    });
+    return { success: true, data: admins };
   }
 }

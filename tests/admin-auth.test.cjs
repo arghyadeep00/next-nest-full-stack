@@ -70,6 +70,40 @@ test("only a super admin can create an admin or view login attempts", async () =
   });
 });
 
+test("only a super admin can list admins and the result excludes password hashes", async () => {
+  let query;
+  const admins = [
+    {
+      uid: "admin-uid",
+      name: "Admin",
+      email: "admin@example.com",
+      type: "SUPER_ADMIN",
+      status: "ACTIVE",
+      created_at: new Date("2026-01-01T00:00:00Z"),
+      deleted_at: null,
+    },
+  ];
+  const service = new AuthService(
+    { admin: { findMany: async (args) => ((query = args), admins) } },
+    config,
+  );
+
+  assert.deepEqual(await service.listAdmins({ type: "SUPER_ADMIN" }), {
+    success: true,
+    data: admins,
+  });
+  assert.deepEqual(query.select, {
+    uid: true,
+    name: true,
+    email: true,
+    type: true,
+    status: true,
+    created_at: true,
+    deleted_at: true,
+  });
+  await assert.rejects(service.listAdmins({ type: "ADMIN" }), { status: 403 });
+});
+
 test("refresh rejects a concurrent reuse when the session was already rotated", async () => {
   const prisma = {
     admin_session: { findFirst: async () => activeSession },
@@ -152,6 +186,12 @@ test("successful login stores a hashed refresh token and sets httpOnly cookies",
     },
   );
   assert.equal(result.success, true);
+  assert.deepEqual(result.data, {
+    uid: admin.uid,
+    name: storedAdmin.name,
+    email: storedAdmin.email,
+    type: "SUPER_ADMIN",
+  });
   assert.equal(cookies.platform_admin_access.options.httpOnly, true);
   assert.equal(cookies.platform_admin_refresh.options.httpOnly, true);
   assert.notEqual(
@@ -167,6 +207,42 @@ test("successful login stores a hashed refresh token and sets httpOnly cookies",
   assert.equal(savedSession.platform_admin_uid, admin.uid);
   assert.match(savedSession.uid, /^[A-Za-z0-9_-]{8}$/);
   assert.match(savedAttempt.uid, /^[A-Za-z0-9_-]{8}$/);
+});
+
+test("standard admins cannot create a Super Admin portal session", async () => {
+  const cookies = {};
+  let recordedAttempt;
+  const standardAdmin = {
+    ...admin,
+    type: "ADMIN",
+    name: "Standard Admin",
+    email: "admin@example.com",
+    password_hash: await bcrypt.hash("example-password", 4),
+  };
+  const prisma = {
+    admin: { findUnique: async () => standardAdmin },
+    platform_admin_login_attempt: {
+      count: async () => 0,
+      create: async ({ data }) => {
+        recordedAttempt = data;
+      },
+    },
+    $transaction: async () => {
+      throw new Error("A regular admin must not receive a session");
+    },
+  };
+  const service = new AuthService(prisma, config);
+
+  await assert.rejects(
+    service.login(
+      { email: standardAdmin.email, password: "example-password" },
+      { ip: "127.0.0.1", get: () => undefined },
+      { cookie: (name, value) => (cookies[name] = value) },
+    ),
+    { status: 403 },
+  );
+  assert.equal(recordedAttempt.failure_reason, "SUPER_ADMIN_REQUIRED");
+  assert.deepEqual(cookies, {});
 });
 
 test("logout revokes the refresh session and clears both session cookies", async () => {
