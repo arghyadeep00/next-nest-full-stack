@@ -1,5 +1,11 @@
 ﻿# Clinic Database Schema
 
+## Foreign key convention
+
+All foreign keys must reference the related table's unique `uid` column, not its numeric `id`. Name foreign key columns with the `_uid` suffix (for example, `center_uid` references `center.uid`). Numeric `id` columns remain internal primary keys.
+
+Some table examples below still use legacy `_id` names. Treat those names as pending updates to this convention; they do not indicate relationships to numeric IDs.
+
 ### platform_admin
 
 **Usage:** Stores a platform administrator's login identity, account type and status.
