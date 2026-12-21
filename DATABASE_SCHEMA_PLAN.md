@@ -155,10 +155,13 @@
 | --- | --- |
 | id | 1 |
 | uid | C01 |
-| central_account_id | CA01 |
-| organization_id | ORG01 |
+| central_account_uid | CA01 |
+| organization_uid | ORG01 |
 | name | Hurst Clinic |
 | timezone | America/Chicago |
+| address? | 10 Sample Street, Hurst, TX 76053 |
+| email | clinic@example.test |
+| phone? | +1-555-010-0200 |
 | status | active |
 | created_by | - |
 | created_by_user_type | system |
@@ -697,6 +700,79 @@
 | created_by | - |
 | created_by_user_type | system |
 | created_at | 2026-12-12T00:00Z |
+
+### degree — proposed
+
+**Usage:** Shared reference list of provider degrees.
+
+| Column | Example value |
+| --- | --- |
+| id | 1 |
+| uid | DEG01 |
+| name | Doctor of Medicine |
+| abbreviation | MD |
+| status | active |
+| created_at | 2026-12-12T00:00Z |
+| updated_at | 2026-12-12T00:00Z |
+
+**Rules:** `central_account_uid` and `organization_uid` reference their respective `uid` columns. The clinic email is required; address remains a single optional text field.
+| updated_at | 2026-12-12T00:00Z |
+
+**Rules:** `uid` is unique. Define and maintain the degree reference list centrally.
+
+### provider_degree — proposed
+
+**Usage:** Records a degree earned by a provider. A provider can have multiple degrees.
+
+| Column | Example value |
+| --- | --- |
+| id | 1 |
+| uid | PDEG01 |
+| provider_uid | DR01 |
+| degree_uid | DEG01 |
+| institution_name | Example Medical School |
+| graduation_year? | 2015 |
+| verification_status | pending |
+| verified_at? | — |
+| created_by? | — |
+| created_by_user_type? | — |
+| created_at | 2026-12-12T00:00Z |
+| updated_at | 2026-12-12T00:00Z |
+
+**Rules:** `provider_uid` and `degree_uid` reference the respective tables' `uid` columns. Verification and supporting document requirements are pending; the record alone does not establish a verified credential. Audit actor relationships must follow the actor types allowed to manage the record.
+
+### specialty — proposed
+
+**Usage:** Shared reference list of provider specialties.
+
+| Column | Example value |
+| --- | --- |
+| id | 1 |
+| uid | SPEC01 |
+| name | Family Medicine |
+| status | active |
+| created_at | 2026-12-12T00:00Z |
+| updated_at | 2026-12-12T00:00Z |
+
+**Rules:** `uid` is unique. Define and maintain the specialty reference list centrally.
+
+### provider_specialty — proposed
+
+**Usage:** Connects a provider to a specialty. A provider can have multiple specialties.
+
+| Column | Example value |
+| --- | --- |
+| id | 1 |
+| uid | PSPEC01 |
+| provider_uid | DR01 |
+| specialty_uid | SPEC01 |
+| status | active |
+| created_by? | — |
+| created_by_user_type? | — |
+| created_at | 2026-12-12T00:00Z |
+| updated_at | 2026-12-12T00:00Z |
+
+**Rules:** `provider_uid` and `specialty_uid` reference the respective tables' `uid` columns; the pair is unique. A specialty association alone does not indicate board certification or license verification. Audit actor relationships must follow the actor types allowed to manage the record.
 
 ### provider_license
 

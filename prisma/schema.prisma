@@ -349,6 +349,7 @@ model center {
   name                   String
   timezone               String                             @default("Asia/Kolkata")
   address                String?
+  email                  String
   phone                  String?
   status                 Status                             @default(ACTIVE)
   created_by             Int?
