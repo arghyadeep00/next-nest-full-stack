@@ -1,10 +1,9 @@
 "use client";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
   Anchor,
   Box,
   Button,
-  Divider,
   Group,
   Paper,
   PasswordInput,
@@ -14,14 +13,50 @@ import {
   Title,
 } from "@mantine/core";
 import { IconShieldCheck } from "@tabler/icons-react";
-
 import { useRouter } from "next/navigation";
+import { api } from "@/lib/api/client";
 
 export default function LoginPage() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [showPassword, setShowPassword] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [errorMessage, setErrorMessage] = useState("");
   const router = useRouter();
+
+  useEffect(() => {
+    void api
+      .get("/admin/auth/me")
+      .then(() => router.replace("/super-admin/dashboard"))
+      .catch(() => undefined);
+  }, [router]);
+
+  async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setIsSubmitting(true);
+    setErrorMessage("");
+
+    try {
+      const response = await api.post("/admin/auth/login", {
+        email: email.trim(),
+        password,
+      });
+
+      if (!response.success) {
+        setErrorMessage(response.message ?? "Unable to sign in.");
+        return;
+      }
+
+      router.replace("/super-admin/dashboard");
+    } catch (error) {
+      setErrorMessage(
+        error instanceof Error
+          ? error.message
+          : "Unable to sign in. Please try again.",
+      );
+    } finally {
+      setIsSubmitting(false);
+    }
+  }
 
   return (
     <Box className="min-h-screen w-full bg-white flex items-center justify-center px-4 py-8">
@@ -63,12 +98,13 @@ export default function LoginPage() {
           </Stack>
 
           {/* Login Form */}
-          <form className="pt-15">
+          <form className="pt-15" onSubmit={handleSubmit}>
             <Stack gap="md">
               <TextInput
                 label="Email"
                 placeholder="you@example.com"
                 type="email"
+                autoComplete="email"
                 required
                 value={email}
                 onChange={(e) => setEmail(e.currentTarget.value)}
@@ -82,6 +118,7 @@ export default function LoginPage() {
               <PasswordInput
                 label="Password"
                 placeholder="Enter your password"
+                autoComplete="current-password"
                 required
                 value={password}
                 onChange={(e) => setPassword(e.currentTarget.value)}
@@ -92,13 +129,20 @@ export default function LoginPage() {
                 }}
               />
 
+              {errorMessage && (
+                <Text c="red.3" size="sm" role="alert">
+                  {errorMessage}
+                </Text>
+              )}
+
               <Button
                 type="submit"
                 fullWidth
                 radius="xl"
+                loading={isSubmitting}
                 className="mt-5! h-11! bg-[#c62828]! text-sm! font-semibold! hover:bg-[#a91f1f]!"
               >
-                Continue
+                {isSubmitting ? "Signing in..." : "Continue"}
               </Button>
             </Stack>
           </form>

@@ -2,7 +2,6 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { NextResponse } from "next/server";
 import {
   IconHome,
   IconAlertTriangle,
@@ -18,23 +17,39 @@ import {
   IconCreditCard,
   IconChartBar,
   IconSettings,
-  IconLogout,
   IconLogout2,
 } from "@tabler/icons-react";
-import { useState } from "react";
 import { useRouter } from "next/navigation";
+import { useState } from "react";
+import { api } from "@/lib/api/client";
 
 const menuItems = [
   { name: "Home", path: "/super-admin/home", icon: IconHome },
-  { name: "Exceptions", path: "/super-admin/exceptions", icon: IconAlertTriangle },
+  {
+    name: "Exceptions",
+    path: "/super-admin/exceptions",
+    icon: IconAlertTriangle,
+  },
   { name: "Clinics", path: "/super-admin/clinics", icon: IconBuilding },
   { name: "Providers", path: "/super-admin/providers", icon: IconUser },
-  { name: "Provider groups", path: "/super-admin/provider-groups", icon: IconUsers },
+  {
+    name: "Provider groups",
+    path: "/super-admin/provider-groups",
+    icon: IconUsers,
+  },
   { name: "Patients", path: "/super-admin/patients", icon: IconUsers },
   { name: "Orders", path: "/super-admin/orders", icon: IconPackage },
   { name: "Labs", path: "/super-admin/labs", icon: IconFlask },
-  { name: "Catalogue & pricing", path: "/super-admin/catalogue", icon: IconTag },
-  { name: "Pharmacies & routing", path: "/super-admin/pharmacies", icon: IconTruck },
+  {
+    name: "Catalogue & pricing",
+    path: "/super-admin/catalogue",
+    icon: IconTag,
+  },
+  {
+    name: "Pharmacies & routing",
+    path: "/super-admin/pharmacies",
+    icon: IconTruck,
+  },
   { name: "Forms & consents", path: "/super-admin/forms", icon: IconFileText },
   { name: "Screening rules", path: "/super-admin/screening", icon: IconShield },
   { name: "Billing", path: "/super-admin/billing", icon: IconCreditCard },
@@ -45,7 +60,19 @@ const menuItems = [
 export default function Sidebar() {
   const pathname = usePathname();
   const router = useRouter();
-  
+  const [isLoggingOut, setIsLoggingOut] = useState(false);
+
+  async function handleLogout() {
+    if (isLoggingOut) return;
+
+    setIsLoggingOut(true);
+    try {
+      await api.post("/admin/auth/logout");
+    } finally {
+      router.replace("/super-admin/login");
+      router.refresh();
+    }
+  }
 
   return (
     <aside className="hidden md:flex w-58 shrink-0 flex-col border-r border-gray-200 bg-white">
@@ -89,14 +116,19 @@ export default function Sidebar() {
 
       {/* Bottom Profile */}
       <div className="border-t p-4">
-        <span
-          className=" flex items-center gap-3 cursor-pointer"
+        <button
+          type="button"
+          onClick={handleLogout}
+          disabled={isLoggingOut}
+          className="flex w-full items-center gap-3 rounded-md text-left disabled:cursor-not-allowed disabled:opacity-60"
         >
           <p className="text-xs text-gray-500">
             <IconLogout2 />
           </p>
-          <p className="text-xs text-gray-500">Logout</p>
-        </span>
+          <p className="text-xs text-gray-500">
+            {isLoggingOut ? "Logging out..." : "Logout"}
+          </p>
+        </button>
       </div>
     </aside>
   );

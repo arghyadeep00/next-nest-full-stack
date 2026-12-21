@@ -41,11 +41,12 @@ export class AuthService {
   }
 
   readCookie(request: Request, name: string): string | undefined {
+    const prefix = `${name}=`;
     const cookie = request.headers.cookie
       ?.split(";")
       .map((item) => item.trim())
-      .find((item) => item.startsWith(`${name}=`));
-    return cookie?.slice(name.length + 1);
+      .find((item) => item.startsWith(prefix));
+    return cookie ? decodeURIComponent(cookie.slice(prefix.length)) : undefined;
   }
 
   private setCookies(

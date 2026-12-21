@@ -169,6 +169,54 @@ test("successful login stores a hashed refresh token and sets httpOnly cookies",
   assert.match(savedAttempt.uid, /^[A-Za-z0-9_-]{8}$/);
 });
 
+test("logout revokes the refresh session and clears both session cookies", async () => {
+  let revokedWhere;
+  const clearedCookies = [];
+  const prisma = {
+    admin_session: {
+      updateMany: async ({ where }) => {
+        revokedWhere = where;
+        return { count: 1 };
+      },
+    },
+  };
+  const service = new AuthService(prisma, config);
+  const result = await service.logout(
+    { headers: { cookie: "platform_admin_refresh=refresh-token" } },
+    {
+      clearCookie: (name, options) => clearedCookies.push({ name, options }),
+    },
+  );
+
+  assert.equal(result.success, true);
+  assert.deepEqual(revokedWhere, {
+    refresh_token_hash: createHash("sha256")
+      .update("refresh-token")
+      .digest("hex"),
+    revoked_at: null,
+  });
+  assert.deepEqual(
+    clearedCookies.map(({ name }) => name),
+    ["platform_admin_access", "platform_admin_refresh"],
+  );
+  assert.ok(clearedCookies.every(({ options }) => options.path === "/"));
+});
+
+test("cookie lookup matches the exact cookie name and decodes its value", () => {
+  const service = new AuthService({}, config);
+  const request = {
+    headers: {
+      cookie:
+        "platform_admin_access_backup=wrong; platform_admin_access=valid%20token",
+    },
+  };
+
+  assert.equal(
+    service.readCookie(request, "platform_admin_access"),
+    "valid token",
+  );
+});
+
 test("UID generation returns eight URL-safe characters", () => {
   assert.match(createUid(), /^[A-Za-z0-9_-]{8}$/);
 });
