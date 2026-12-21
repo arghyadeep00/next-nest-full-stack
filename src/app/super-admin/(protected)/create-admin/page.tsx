@@ -165,14 +165,7 @@ export default function CreateAdminPage() {
   return (
     <div className="mx-auto w-full max-w-10xl">
       <Group justify="space-between" align="flex-start" gap="md">
-        <div>
-          <Title order={1} className="text-2xl! text-primary!">
-            Admin management
-          </Title>
-          <Text c="dimmed" mt={4}>
-            Create and manage normal platform administrator accounts.
-          </Text>
-        </div>
+        <div></div>
         <Button leftSection={<IconPlus size={16} />} onClick={openCreateModal}>
           Create admin
         </Button>
