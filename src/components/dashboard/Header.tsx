@@ -5,18 +5,18 @@ import { usePathname } from "next/navigation";
 import { Button } from "@mantine/core";
 
 const pageNames: Record<string, string> = {
-  "/home": "Home",
-  "/clinics": "Clinics",
-  "/providers": "Providers",
-  "/patients": "Patients",
-  "/orders": "Orders",
-  "/labs": "Labs",
-  "/catalogue": "Catalogue & pricing",
-  "/pharmacies": "Pharmacies & routing",
-  "/billing": "Billing",
-  "/reports": "Reports",
-  "/settings": "Settings",
-  "/profile": "Profile",
+  "/super-admin/home": "Home",
+  "/super-admin/clinics": "Clinics",
+  "/super-admin/providers": "Providers",
+  "/super-admin/patients": "Patients",
+  "/super-admin/orders": "Orders",
+  "/super-admin/labs": "Labs",
+  "/super-admin/catalogue": "Catalogue & pricing",
+  "/super-admin/pharmacies": "Pharmacies & routing",
+  "/super-admin/billing": "Billing",
+  "/super-admin/reports": "Reports",
+  "/super-admin/settings": "Settings",
+  "/super-admin/create-admin": "Admin Management",
 };
 
 export default function Header() {
@@ -32,29 +32,6 @@ export default function Header() {
         <p className="text-xs text-gray-500">
           Platform admin › {currentPage}
         </p>
-
-        <h1 className="text-xl font-semibold text-[#192c3c]">
-          {currentPage}
-        </h1>
-      </div>
-
-      <div className="flex items-center gap-3">
-
-        <Button
-          variant="default"
-          color="dark"
-          size="sm"
-        >
-          Notifications
-        </Button>
-
-        <Button
-          color="dark"
-          size="sm"
-        >
-          + New program
-        </Button>
-
       </div>
 
     </header>

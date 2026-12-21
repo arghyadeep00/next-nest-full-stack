@@ -86,9 +86,9 @@ export default function Sidebar() {
       </div>
 
       {/* Admin Profile */}
-      <div className="m-3 rounded-lg border bg-gray-50 p-3">
+      <div className="m-3 rounded-lg bg-gray-50 p-3">
         <p className="font-semibold text-sm">InspirelyMD</p>
-        <p className="text-xs text-gray-500">Platform admin</p>
+        <p className="text-xs text-gray-500">Super admin</p>
       </div>
 
       {/* Navigation */}

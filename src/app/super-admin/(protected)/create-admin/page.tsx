@@ -163,7 +163,7 @@ export default function CreateAdminPage() {
   }
 
   return (
-    <div className="mx-auto w-full max-w-6xl">
+    <div className="mx-auto w-full max-w-10xl">
       <Group justify="space-between" align="flex-start" gap="md">
         <div>
           <Title order={1} className="text-2xl! text-[#192c3c]!">
@@ -283,12 +283,13 @@ export default function CreateAdminPage() {
               required
               maxLength={100}
               value={form.name}
-              onChange={(event) =>
+              onChange={(event) => {
+                const name = event.currentTarget.value;
                 setForm((current) => ({
                   ...current,
-                  name: event.currentTarget.value,
-                }))
-              }
+                  name,
+                }));
+              }}
             />
             <TextInput
               label="Email"
@@ -298,12 +299,13 @@ export default function CreateAdminPage() {
               required
               maxLength={254}
               value={form.email}
-              onChange={(event) =>
+              onChange={(event) => {
+                const email = event.currentTarget.value;
                 setForm((current) => ({
                   ...current,
-                  email: event.currentTarget.value,
-                }))
-              }
+                  email,
+                }));
+              }}
             />
             <PasswordInput
               label="Password"
@@ -317,12 +319,13 @@ export default function CreateAdminPage() {
               minLength={4}
               maxLength={72}
               value={form.password}
-              onChange={(event) =>
+              onChange={(event) => {
+                const password = event.currentTarget.value;
                 setForm((current) => ({
                   ...current,
-                  password: event.currentTarget.value,
-                }))
-              }
+                  password,
+                }));
+              }}
             />
             {editingAdmin && (
               <Select
