@@ -7,6 +7,7 @@ import {
   Logger,
 } from "@nestjs/common";
 import { Response } from "express";
+import { apiError } from "./helper/api-response";
 
 @Catch()
 export class ApiExceptionFilter implements ExceptionFilter {
@@ -34,6 +35,6 @@ export class ApiExceptionFilter implements ExceptionFilter {
       .switchToHttp()
       .getResponse<Response>()
       .status(status)
-      .json({ success: false, statusCode: status, message });
+      .json(apiError(status, message));
   }
 }

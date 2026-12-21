@@ -15,6 +15,7 @@ import { PrismaService } from "../../prisma/prisma.service";
 import { LoginDto } from "./dto/login.dto";
 import { SignupDto } from "./dto/signup.dto";
 import { createUid, isUidCollision, withUidRetry } from "../../../common/uid";
+import { apiSuccess } from "../../../common/helper/api-response";
 
 const ACCESS_COOKIE = "platform_admin_access";
 const REFRESH_COOKIE = "platform_admin_refresh";
@@ -150,16 +151,15 @@ export class AuthService {
       }),
     );
     this.setCookies(response, admin.uid, session.uid, refreshToken);
-    return {
-      success: true,
-      message: "Login successful",
-      data: {
+    return apiSuccess(
+      {
         uid: admin.uid,
         name: admin.name,
         email: admin.email,
         type: admin.type,
       },
-    };
+      "Login successful",
+    );
   }
 
   async authenticate(token: string) {
@@ -235,7 +235,7 @@ export class AuthService {
       }
       throw error;
     }
-    return { success: true, message: "Admin created", data: admin };
+    return apiSuccess(admin, "Admin created");
   }
 
   async refresh(request: Request, response: Response) {
@@ -289,7 +289,7 @@ export class AuthService {
       }),
     );
     this.setCookies(response, current.platform_admin_uid, next.uid, nextToken);
-    return { success: true, message: "Session refreshed" };
+    return apiSuccess(undefined, "Session refreshed");
   }
 
   async logout(request: Request, response: Response) {
@@ -300,7 +300,7 @@ export class AuthService {
         data: { revoked_at: new Date() },
       });
     this.clearCookies(response);
-    return { success: true, message: "Logged out" };
+    return apiSuccess(undefined, "Logged out");
   }
 
   async loginAttempts(actor: { type: string }) {
@@ -320,6 +320,6 @@ export class AuthService {
         platform_admin_uid: true,
       },
     });
-    return { success: true, data: attempts };
+    return apiSuccess(attempts);
   }
 }

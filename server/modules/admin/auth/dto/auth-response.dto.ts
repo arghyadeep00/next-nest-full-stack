@@ -35,8 +35,11 @@ export class ErrorResponseDto {
   @ApiProperty({ example: 401 })
   statusCode!: number;
 
-  @ApiProperty({ example: "Authentication required" })
-  message!: string;
+  @ApiProperty({
+    oneOf: [{ type: "string" }, { type: "array", items: { type: "string" } }],
+    example: "Authentication required",
+  })
+  message!: string | string[];
 }
 
 export class LoginAttemptDto {
