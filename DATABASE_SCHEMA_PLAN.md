@@ -158,6 +158,7 @@
 | central_account_uid | CA01 |
 | organization_uid | ORG01 |
 | name | Hurst Clinic |
+| code? | HURST-CLINIC |
 | timezone | America/Chicago |
 | address? | 10 Sample Street, Hurst, TX 76053 |
 | email | clinic@example.test |
@@ -166,6 +167,26 @@
 | created_by | - |
 | created_by_user_type | system |
 | created_at | 2026-12-12T00:00Z |
+| updated_at | 2026-12-12T00:00Z |
+
+**Rules:** `central_account_uid` and `organization_uid` reference their respective `uid` columns. The clinic email is required; address remains a single optional text field. `code` is globally unique when present and is intended for order IDs, URLs and reports. It is optional for existing centers until assigned. Define URL-safe formatting, reserved values and change policy before using it in those flows.
+
+### center_branding — proposed
+
+**Usage:** Stores optional branding and website information for a center.
+
+| Column | Example value |
+| --- | --- |
+| id | 1 |
+| uid | BRAND01 |
+| center_uid | C01 |
+| logo_path? | centers/C01/logo.png |
+| icon_path? | centers/C01/icon.png |
+| website_url? | https://example.test |
+| created_at | 2026-12-12T00:00Z |
+| updated_at | 2026-12-12T00:00Z |
+
+**Rules:** `center_uid` references `center.uid` and is unique, allowing at most one branding record per center. Logo and icon values are storage keys; validate website URLs and file uploads in the application.
 
 ### organization_user
 
@@ -713,9 +734,6 @@
 | abbreviation | MD |
 | status | active |
 | created_at | 2026-12-12T00:00Z |
-| updated_at | 2026-12-12T00:00Z |
-
-**Rules:** `central_account_uid` and `organization_uid` reference their respective `uid` columns. The clinic email is required; address remains a single optional text field.
 | updated_at | 2026-12-12T00:00Z |
 
 **Rules:** `uid` is unique. Define and maintain the degree reference list centrally.

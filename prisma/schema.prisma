@@ -347,6 +347,7 @@ model center {
   organization           organization                       @relation(fields: [organization_uid, central_account_uid], references: [uid, central_account_uid], onDelete: Cascade)
 
   name                   String
+  code                   String?                            @unique
   timezone               String                             @default("Asia/Kolkata")
   address                String?
   email                  String
@@ -359,6 +360,7 @@ model center {
 
   user_accesses          organization_user_access[]
   provisioning_attempts  onboarding_provisioning_attempt[]
+  branding               center_branding?
 
   @@unique([uid, organization_uid, central_account_uid])
   @@index([central_account_uid])
@@ -621,4 +623,16 @@ model pharmacy_service_area {
   @@index([state_uid])
   @@index([created_by])
   @@index([updated_by])
+}
+
+model center_branding {
+  id           Int       @id @default(autoincrement())
+  uid          String    @unique @default(uuid())
+  center_uid   String    @unique
+  center       center    @relation(fields: [center_uid], references: [uid], onDelete: Cascade)
+  logo_path    String?
+  icon_path    String?
+  website_url  String?
+  created_at   DateTime  @default(now())
+  updated_at   DateTime  @updatedAt
 }
