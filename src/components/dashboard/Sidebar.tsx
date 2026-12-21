@@ -55,7 +55,7 @@ const menuItems = [
   { name: "Screening rules", path: "/super-admin/screening", icon: IconShield },
   { name: "Billing", path: "/super-admin/billing", icon: IconCreditCard },
   { name: "Reports", path: "/super-admin/reports", icon: IconChartBar },
-  { name: "Create Admin", path: "/super-admin/create-admin", icon: IconUserShield  },
+  { name: "Manage Admin", path: "/super-admin/create-admin", icon: IconUserShield  },
   { name: "Settings", path: "/super-admin/settings", icon: IconSettings },
 ];
 
