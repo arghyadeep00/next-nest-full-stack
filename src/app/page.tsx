@@ -1,11 +1,10 @@
-import React from 'react'
-import "./globals.css"
-const page = () => {
+export default function HomePage() {
   return (
-    <div>
-      <h1 className='bg-red-400 text-2xl text-blue-500'>Hello World</h1>
-    </div>
-  ) 
+    <main className="flex min-h-screen items-center justify-center bg-background p-6">
+      <div className="rounded-lg border border-border bg-surface p-8">
+        <h1 className="text-2xl font-semibold text-primary">InspirelyMD</h1>
+        <p className="mt-2 text-text-secondary">Welcome to the platform.</p>
+      </div>
+    </main>
+  );
 }
-
-export default page

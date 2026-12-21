@@ -72,28 +72,28 @@ export default function LoginPage() {
   }
 
   return (
-    <Box className="min-h-screen w-full bg-white flex items-center justify-center px-4 py-8">
+    <Box className="flex min-h-screen w-full items-center justify-center bg-background px-4 py-8">
       <Paper
         radius="md"
         shadow="md"
-        className="w-full max-w-md overflow-hidden bg-[#192c3c] border border-gray-200"
+        className="w-full max-w-md overflow-hidden border border-border bg-surface"
       >
         <Box className="px-5 sm:px-9 pt-10">
-          <Box className="flex items-center justify-center gap-2 rounded-md bg-white px-3 py-5">
+          <Box className="flex items-center justify-center gap-2 rounded-md bg-surface-muted px-3 py-5">
             <IconShieldCheck
               size={76}
               stroke={1.5}
-              className="text-[#192c3c] shrink-0"
+              className="shrink-0 text-primary"
             />
             <Box>
               <Title
                 order={2}
-                className="text-[23px]! sm:text-[27px]! font-extrabold! tracking-tight! text-[#192c3c]! leading-tight!"
+                className="text-[23px]! leading-tight! font-extrabold! tracking-tight! text-primary! sm:text-[27px]!"
               >
-                INSPIRELY<span className="text-[#c62828]">MD</span>
+                INSPIRELY<span className="text-secondary">MD</span>
               </Title>
 
-              <Text className="text-[10px]! sm:text-[11px]! font-bold! tracking-[3px]! text-center! text-[#192c3c]!">
+              <Text className="text-center! text-[10px]! font-bold! tracking-[3px]! text-primary! sm:text-[11px]!">
                 VIRTUAL HEALTHCARE
               </Text>
             </Box>
@@ -101,11 +101,14 @@ export default function LoginPage() {
 
           {/* Welcome Section */}
           <Stack align="center" gap={8} className="mt-10">
-            <Title order={1} className="text-3xl! font-semibold! text-black!">
+            <Title
+              order={1}
+              className="text-3xl! font-semibold! text-text-primary!"
+            >
               Welcome Back
             </Title>
 
-            <Text className="text-sm! text-black! text-center!">
+            <Text className="text-center! text-sm! text-text-body!">
               Sign in to manage your care with InspirelyMD.
             </Text>
           </Stack>
@@ -122,9 +125,9 @@ export default function LoginPage() {
                 value={email}
                 onChange={(e) => setEmail(e.currentTarget.value)}
                 classNames={{
-                  label: "!text-sm !font-semibold !mb-1 !text-gray-400",
+                  label: "!mb-1 !text-sm !font-semibold !text-text-secondary",
                   input:
-                    "!h-10 !rounded-md !border !bg-white !text-[#192c3c] placeholder:!text-gray-400",
+                    "!h-10 !rounded-md !border-border !bg-surface !text-text-primary placeholder:!text-text-secondary",
                 }}
               />
 
@@ -136,9 +139,10 @@ export default function LoginPage() {
                 value={password}
                 onChange={(e) => setPassword(e.currentTarget.value)}
                 classNames={{
-                  label: "!text-sm !font-semibold !mb-1 !text-gray-400",
-                  input: "!h-10 !rounded-md !border !bg-white !text-[#192c3c]",
-                  innerInput: "!text-[#192c3c]",
+                  label: "!mb-1 !text-sm !font-semibold !text-text-secondary",
+                  input:
+                    "!h-10 !rounded-md !border-border !bg-surface !text-text-primary",
+                  innerInput: "!text-text-primary",
                 }}
               />
 
@@ -153,7 +157,7 @@ export default function LoginPage() {
                 fullWidth
                 radius="xl"
                 loading={isSubmitting}
-                className="mt-5! h-11! bg-[#c62828]! text-sm! font-semibold! hover:bg-[#a91f1f]!"
+                className="mt-5! h-11! bg-primary! text-sm! font-semibold! hover:bg-primary-hover!"
               >
                 {isSubmitting ? "Signing in..." : "Continue"}
               </Button>
@@ -166,25 +170,25 @@ export default function LoginPage() {
           <Group justify="center" gap={7} wrap="wrap">
             <Anchor
               href="#"
-              className="text-xs! text-[#8cb9e8]! hover:underline!"
+              className="text-xs! text-secondary! hover:underline!"
             >
               Privacy Policy
             </Anchor>
 
-            <Text className="text-xs! text-[#8cb9e8]!">•</Text>
+            <Text className="text-xs! text-secondary!">•</Text>
 
             <Anchor
               href="#"
-              className="text-xs! text-[#8cb9e8]! hover:underline!"
+              className="text-xs! text-secondary! hover:underline!"
             >
               Terms of Service
             </Anchor>
 
-            <Text className="text-xs! text-[#8cb9e8]!">•</Text>
+            <Text className="text-xs! text-secondary!">•</Text>
 
             <Anchor
               href="#"
-              className="text-xs! text-[#8cb9e8]! hover:underline!"
+              className="text-xs! text-secondary! hover:underline!"
             >
               Business Associate Agreement
             </Anchor>

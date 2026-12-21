@@ -166,7 +166,7 @@ export default function CreateAdminPage() {
     <div className="mx-auto w-full max-w-10xl">
       <Group justify="space-between" align="flex-start" gap="md">
         <div>
-          <Title order={1} className="text-2xl! text-[#192c3c]!">
+          <Title order={1} className="text-2xl! text-primary!">
             Admin management
           </Title>
           <Text c="dimmed" mt={4}>

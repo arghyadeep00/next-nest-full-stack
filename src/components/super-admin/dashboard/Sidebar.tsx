@@ -3,7 +3,6 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
-  IconHome,
   IconAlertTriangle,
   IconBuilding,
   IconUsers,
@@ -18,7 +17,8 @@ import {
   IconChartBar,
   IconSettings,
   IconLogout2,
-  IconUserShield 
+  IconUserShield,
+  IconHome,
 } from "@tabler/icons-react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
@@ -29,16 +29,28 @@ const menuItems = [
   {
     name: "Central Account",
     path: "/super-admin/central-account",
-    icon: IconAlertTriangle,
+    icon: IconBuilding,
   },
-  { name: "Organization", path: "/super-admin/organization", icon: IconBuilding },
-  { name: "Organization User", path: "/super-admin/organization-user", icon: IconUser },
+  {
+    name: "Organization",
+    path: "/super-admin/organization",
+    icon: IconBuilding,
+  },
+  {
+    name: "Organization User",
+    path: "/super-admin/organization-user",
+    icon: IconUser,
+  },
   {
     name: "Center",
     path: "/super-admin/center",
     icon: IconUsers,
   },
-  { name: "Manage Admin", path: "/super-admin/create-admin", icon: IconUserShield  },
+  {
+    name: "Manage Admin",
+    path: "/super-admin/create-admin",
+    icon: IconUserShield,
+  },
   { name: "Settings", path: "/super-admin/settings", icon: IconSettings },
 ];
 
@@ -60,18 +72,18 @@ export default function Sidebar() {
   }
 
   return (
-    <aside className="hidden md:flex w-58 shrink-0 flex-col border-r border-gray-200 bg-white">
+    <aside className="hidden w-58 shrink-0 flex-col border-r border-border bg-surface md:flex">
       {/* Logo */}
       <div className="flex h-16.25 items-center border-b px-4">
-        <h2 className="text-lg font-bold text-[#192c3c]">
-          INSPIRELY<span className="text-red-600">MD</span>
+        <h2 className="text-lg font-bold text-primary">
+          INSPIRELY<span className="text-danger">MD</span>
         </h2>
       </div>
 
       {/* Admin Profile */}
-      <div className="m-3 rounded-lg bg-gray-50 p-3">
+      <div className="m-3 rounded-lg bg-surface-muted p-3">
         <p className="font-semibold text-sm">InspirelyMD</p>
-        <p className="text-xs text-gray-500">Super admin</p>
+        <p className="text-xs text-text-secondary">Super admin</p>
       </div>
 
       {/* Navigation */}
@@ -88,8 +100,8 @@ export default function Sidebar() {
               href={item.path}
               className={`mb-1 flex items-center gap-3 rounded-md px-3 py-2 text-sm transition ${
                 active
-                  ? "bg-[#e9edf5] font-semibold text-[#192c3c]"
-                  : "text-gray-700 hover:bg-gray-100"
+                  ? "bg-surface-muted font-semibold text-primary"
+                  : "text-text-body hover:bg-surface-muted"
               }`}
             >
               <Icon size={18} stroke={1.8} />
@@ -107,10 +119,10 @@ export default function Sidebar() {
           disabled={isLoggingOut}
           className="flex w-full items-center gap-3 rounded-md text-left disabled:cursor-not-allowed disabled:opacity-60"
         >
-          <p className="text-xs text-gray-500">
+          <p className="text-xs text-text-secondary">
             <IconLogout2 />
           </p>
-          <p className="text-xs text-gray-500">
+          <p className="text-xs text-text-secondary">
             {isLoggingOut ? "Logging out..." : "Logout"}
           </p>
         </button>

@@ -1,11 +1,10 @@
-
 "use client";
 
 import { usePathname } from "next/navigation";
-import { Button } from "@mantine/core";
 
 const pageNames: Record<string, string> = {
   "/super-admin/home": "Home",
+  "/super-admin/central-account": "Central Account",
   "/super-admin/clinics": "Clinics",
   "/super-admin/providers": "Providers",
   "/super-admin/patients": "Patients",
@@ -22,18 +21,15 @@ const pageNames: Record<string, string> = {
 export default function Header() {
   const pathname = usePathname();
 
-  const currentPage =
-    pageNames[pathname] || "Dashboard";
+  const currentPage = pageNames[pathname] || "Dashboard";
 
   return (
-    <header className="flex min-h-16.25 flex-wrap items-center justify-between gap-3 border-b border-gray-200 bg-white px-5 md:px-6">
-
+    <header className="flex min-h-16.25 flex-wrap items-center justify-between gap-3 border-b border-border bg-surface px-5 md:px-6">
       <div>
-        <p className="text-xs text-gray-500">
+        <p className="text-xs text-text-secondary">
           Platform admin › {currentPage}
         </p>
       </div>
-
     </header>
   );
 }

@@ -21,7 +21,14 @@ export default function RootLayout({
         <ColorSchemeScript />
       </head>
       <body>
-        <MantineProvider>
+        <MantineProvider
+          theme={{
+            primaryColor: "blue",
+            primaryShade: 7,
+            fontFamily: "Arial, sans-serif",
+            headings: { fontFamily: "Arial, sans-serif" },
+          }}
+        >
           <Notifications position="top-right" zIndex={1000} />
           {children}
         </MantineProvider>

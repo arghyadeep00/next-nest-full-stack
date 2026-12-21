@@ -9,7 +9,7 @@ const DashboardLayout = ({
   return (
     <>
       <SessionGuard />
-      <div className="flex min-h-screen bg-[#F7F8FA]">
+      <div className="flex min-h-screen bg-background">
         <Sidebar />
         <div className="flex min-w-0 flex-1 flex-col">
           <Header />
