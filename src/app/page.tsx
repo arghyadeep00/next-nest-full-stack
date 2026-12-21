@@ -1,3 +1,5 @@
+import OnboardingForm from "./clinic/onboarding/onboarding-form";
+
 export default function HomePage() {
-  return <p>Select a task to view its server-rendered details.</p>;
+  return <OnboardingForm />;
 }

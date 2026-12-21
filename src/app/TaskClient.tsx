@@ -42,11 +42,11 @@ export default function TaskClient({ nextPid }: { nextPid: number }) {
   };
 
   return (
-    <div style={{ fontFamily: "sans-serif", padding: "2rem", maxWidth: 600 }}>
-      <h1>Single Node.js Runtime Check</h1>
-      <div
-        style={{ padding: "1rem", background: "#f4f4f4", marginBottom: "1rem" }}
-      >
+    <div className="max-w-[600px] p-8 font-sans">
+      <h1 className="mb-4 text-xl font-semibold">
+        Single Node.js Runtime Check
+      </h1>
+      <div className="mb-4 bg-panel p-4">
         <p>
           <strong>Next.js SSR Process PID:</strong> {nextPid}
         </p>
@@ -56,10 +56,11 @@ export default function TaskClient({ nextPid }: { nextPid: number }) {
         </p>
         {backendPid && (
           <p
-            style={{
-              color: nextPid === backendPid ? "green" : "red",
-              fontWeight: "bold",
-            }}
+            className={
+              nextPid === backendPid
+                ? "font-bold text-success"
+                : "font-bold text-danger"
+            }
           >
             {nextPid === backendPid
               ? "✅ CONFIRMED: Identical Node.js Runtime!"
@@ -68,25 +69,39 @@ export default function TaskClient({ nextPid }: { nextPid: number }) {
         )}
       </div>
 
-      <button onClick={fetchTasks} style={{ marginBottom: "1rem" }}>
+      <button
+        className="mb-4 rounded-md bg-brand-navy px-4 py-2 font-semibold text-white focus-visible:outline-2 focus-visible:outline-link focus-visible:outline-offset-2"
+        onClick={fetchTasks}
+      >
         Load Tasks (GET /api/tasks)
       </button>
 
-      <form onSubmit={createTask} style={{ display: "flex", gap: "0.5rem" }}>
+      <form className="flex gap-2" onSubmit={createTask}>
         <input
+          className="min-w-0 flex-1 rounded-md border border-border bg-surface px-3 py-2 text-ink focus-visible:outline-2 focus-visible:outline-link focus-visible:outline-offset-2"
           value={title}
           onChange={(e) => setTitle(e.target.value)}
           placeholder="Task title (min 3 chars)"
         />
-        <button type="submit">Create (POST)</button>
+        <button
+          className="rounded-md bg-brand-navy px-4 py-2 font-semibold text-white focus-visible:outline-2 focus-visible:outline-link focus-visible:outline-offset-2"
+          type="submit"
+        >
+          Create (POST)
+        </button>
       </form>
 
-      {log && <p style={{ color: "crimson" }}>{log}</p>}
-      <ul>
+      {log && <p className="my-3 text-danger">{log}</p>}
+      <ul className="mt-4 grid gap-2">
         {tasks.map((t) => (
-          <li key={t.id}>
+          <li className="flex items-center justify-between gap-3" key={t.id}>
             {t.title}{" "}
-            <button onClick={() => router.push(`/task/${t.id}`)}>Show</button>
+            <button
+              className="rounded-md border border-border px-3 py-1 text-copy focus-visible:outline-2 focus-visible:outline-link focus-visible:outline-offset-2"
+              onClick={() => router.push(`/task/${t.id}`)}
+            >
+              Show
+            </button>
           </li>
         ))}
       </ul>
