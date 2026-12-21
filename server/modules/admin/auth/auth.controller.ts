@@ -2,40 +2,139 @@ import {
   Body,
   Controller,
   Get,
+  HttpCode,
   Post,
+  Req,
+  Res,
   UseFilters,
   UseGuards,
-  UseInterceptors,
-  ValidationPipe,
 } from "@nestjs/common";
+import {
+  ApiCookieAuth,
+  ApiOperation,
+  ApiResponse,
+  ApiTags,
+} from "@nestjs/swagger";
+import { Request, Response } from "express";
+import { AdminAuthGuard, AdminRequest } from "./auth.guard";
 import { AuthService } from "./auth.service";
+import { LoginDto } from "./dto/login.dto";
+import { SignupDto } from "./dto/signup.dto";
+import { ApiExceptionFilter } from "../../../common/api-exception.filter";
+import { SameOriginGuard } from "./same-origin.guard";
+import {
+  AuthResponseDto,
+  ErrorResponseDto,
+  LoginAttemptsResponseDto,
+} from "./dto/auth-response.dto";
 
+@ApiTags("Platform admin authentication")
 @Controller("api/admin/auth")
+@UseGuards(SameOriginGuard)
+@UseFilters(ApiExceptionFilter)
+@ApiResponse({
+  status: 401,
+  description: "Authentication required or session invalid",
+  type: ErrorResponseDto,
+})
+@ApiResponse({
+  status: 403,
+  description: "Operation not permitted",
+  type: ErrorResponseDto,
+})
 export class AuthController {
   constructor(private readonly authService: AuthService) {}
 
   @Post("login")
-  login(@Body() data: any) {
-    return this.authService.login(data);
+  @HttpCode(200)
+  @ApiOperation({ summary: "Sign in and set session cookies" })
+  @ApiResponse({
+    status: 200,
+    description: "Authenticated",
+    type: AuthResponseDto,
+  })
+  @ApiResponse({ status: 401, description: "Invalid credentials" })
+  login(
+    @Body() data: LoginDto,
+    @Req() request: Request,
+    @Res({ passthrough: true }) response: Response,
+  ) {
+    return this.authService.login(data, request, response);
   }
 
   @Post("signup")
-  signup(@Body() data: any) {
-    return this.authService.signup(data);
-  }
-
-  @Post("logout")
-  logout() {
-    return this.authService.logout();
-  }
-
-  @Post("login-attempts")
-  loginAttempts() {
-    return this.authService.loginAttempts();
+  @UseGuards(AdminAuthGuard)
+  @ApiCookieAuth("platform_admin_access")
+  @ApiOperation({ summary: "Create a platform admin (super admin only)" })
+  @ApiResponse({
+    status: 201,
+    description: "Admin created",
+    type: AuthResponseDto,
+  })
+  @ApiResponse({ status: 403, description: "Super admin required" })
+  signup(@Body() data: SignupDto, @Req() request: AdminRequest) {
+    return this.authService.signup(data, request.admin);
   }
 
   @Post("refresh")
-  refresh() {
-    return this.authService.refresh();
+  @HttpCode(200)
+  @ApiOperation({ summary: "Rotate the refresh session cookie" })
+  @ApiResponse({
+    status: 200,
+    description: "Session refreshed",
+    type: AuthResponseDto,
+  })
+  @ApiResponse({ status: 401, description: "Invalid or expired session" })
+  refresh(
+    @Req() request: Request,
+    @Res({ passthrough: true }) response: Response,
+  ) {
+    return this.authService.refresh(request, response);
+  }
+
+  @Post("logout")
+  @HttpCode(200)
+  @ApiOperation({
+    summary: "Revoke the current refresh session and clear cookies",
+  })
+  @ApiResponse({
+    status: 200,
+    description: "Logged out",
+    type: AuthResponseDto,
+  })
+  logout(
+    @Req() request: Request,
+    @Res({ passthrough: true }) response: Response,
+  ) {
+    return this.authService.logout(request, response);
+  }
+
+  @Get("login-attempts")
+  @UseGuards(AdminAuthGuard)
+  @ApiCookieAuth("platform_admin_access")
+  @ApiOperation({
+    summary: "List the latest login attempts (super admin only)",
+  })
+  @ApiResponse({
+    status: 200,
+    description: "Latest 50 login attempts",
+    type: LoginAttemptsResponseDto,
+  })
+  @ApiResponse({ status: 403, description: "Super admin required" })
+  loginAttempts(@Req() request: AdminRequest) {
+    return this.authService.loginAttempts(request.admin);
+  }
+
+  @Get("me")
+  @UseGuards(AdminAuthGuard)
+  @ApiCookieAuth("platform_admin_access")
+  @ApiOperation({ summary: "Get the authenticated admin identity" })
+  @ApiResponse({
+    status: 200,
+    description: "Authenticated admin",
+    type: AuthResponseDto,
+  })
+  me(@Req() request: AdminRequest) {
+    return { success: true, data: request.admin };
   }
 }
