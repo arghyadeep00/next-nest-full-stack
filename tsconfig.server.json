@@ -11,5 +11,8 @@
     "strict": true,
     "skipLibCheck": true
   },
+  "ts-node": {
+    "preferTsExts": true
+  },
   "include": ["server/**/*"]
 }
