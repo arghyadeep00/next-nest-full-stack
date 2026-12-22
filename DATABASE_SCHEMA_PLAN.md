@@ -6,6 +6,14 @@ All foreign keys must reference the related table's unique `uid` column, not its
 
 Some table examples below still use legacy `_id` names. Treat those names as pending updates to this convention; they do not indicate relationships to numeric IDs.
 
+## Tenant scope convention
+
+The tenant columns below describe a proposed design, not proof of implementation. Center-scoped records require `central_account_uid`, `organization_uid`, and `center_uid`. Account- and organization-scoped records carry only applicable levels. Platform-shared providers, pharmacies and reference data do not belong to one center. Organization-owned forms and programs require account and organization UIDs; platform-owned records leave them empty.
+
+Optional tenant UIDs on onboarding, finance, document, notification and integration records represent context when there is one applicable tenant. A platform-level or cross-tenant record may not have one tenant; related allocations and source records retain their own scope. A null tenant UID must never grant access to every tenant. Authorize access using the authenticated actor and authoritative relationships.
+
+When tenant UIDs are present, the organization must belong to the account and the center must belong to that organization and account. Records with the same ownership must match the scope of their authoritative parent; private records must not be linked across tenants. Enforce the applicable relationships using database constraints and backend authorization.
+
 ### platform_admin
 
 **Usage:** Stores a platform administrator's login identity, account type and status.
@@ -183,6 +191,8 @@ Some table examples below still use legacy `_id` names. Treat those names as pen
 | --- | --- |
 | id | 1 |
 | uid | BRAND01 |
+| central_account_uid | CA01 |
+| organization_uid | ORG01 |
 | center_uid | C01 |
 | logo_path? | centers/C01/logo.png |
 | icon_path? | centers/C01/icon.png |
@@ -219,10 +229,10 @@ Onboarding-specific data is limited by the current Prisma schema: center address
 | --- | --- |
 | id | 1 |
 | uid | UA01 |
-| user_uid | U01 |
-| center_uid | C01 |
-| organization_uid | ORG01 |
 | central_account_uid | CA01 |
+| organization_uid | ORG01 |
+| center_uid | C01 |
+| user_uid | U01 |
 | status | pending / active / inactive / suspended |
 | valid_from | — |
 | valid_to | — |
@@ -238,8 +248,9 @@ Onboarding-specific data is limited by the current Prisma schema: center address
 | --- | --- |
 | id | 1 |
 | uid | ROLE01 |
-| central_account_id | — |
-| center_id? | C01 |
+| central_account_uid | CA01 |
+| organization_uid? | ORG01 |
+| center_uid? | C01 |
 | name | Clinic Admin |
 | status | — |
 | created_by | - |
@@ -269,6 +280,9 @@ Onboarding-specific data is limited by the current Prisma schema: center address
 | --- | --- |
 | id | 1 |
 | uid | — |
+| central_account_uid | CA01 |
+| organization_uid? | ORG01 |
+| center_uid? | C01 |
 | role_id | ROLE01 |
 | permission_id | PERM01 |
 | created_by | - |
@@ -283,6 +297,9 @@ Onboarding-specific data is limited by the current Prisma schema: center address
 | --- | --- |
 | id | 1 |
 | uid | — |
+| central_account_uid | CA01 |
+| organization_uid | ORG01 |
+| center_uid | C01 |
 | membership_id | UA01 |
 | role_id | ROLE01 |
 | valid_from | — |
@@ -300,6 +317,9 @@ Onboarding-specific data is limited by the current Prisma schema: center address
 | --- | --- |
 | id | 1 |
 | uid | — |
+| central_account_uid | CA01 |
+| organization_uid | ORG01 |
+| center_uid | C01 |
 | membership_id | UA01 |
 | permission_id | PERM01 |
 | effect | allow |
@@ -317,9 +337,9 @@ Onboarding-specific data is limited by the current Prisma schema: center address
 | --- | --- |
 | id | 1 |
 | uid | P01 |
-| central_account_id | CA01 |
-| organization_id | ORG01 |
-| center_id | C01 |
+| central_account_uid | CA01 |
+| organization_uid | ORG01 |
+| center_uid | C01 |
 | name | Alex Example |
 | dob | 1988-04-12 |
 | sex? | — |
@@ -338,8 +358,10 @@ Onboarding-specific data is limited by the current Prisma schema: center address
 | --- | --- |
 | id | 1 |
 | uid | ADDR01 |
+| central_account_uid | CA01 |
+| organization_uid | ORG01 |
+| center_uid | C01 |
 | patient_id | P01 |
-| center_id | C01 |
 | address_type | shipping |
 | address_line_1 | 10 Sample Street |
 | address_line_2? | — |
@@ -360,8 +382,10 @@ Onboarding-specific data is limited by the current Prisma schema: center address
 | --- | --- |
 | id | 1 |
 | uid | AUTH01 |
+| central_account_uid | CA01 |
+| organization_uid | ORG01 |
+| center_uid | C01 |
 | patient_id | P01 |
-| center_id | C01 |
 | verification | verified |
 | status | — |
 | channel | email |
@@ -379,8 +403,10 @@ Onboarding-specific data is limited by the current Prisma schema: center address
 | --- | --- |
 | id | 1 |
 | uid | SESSION01 |
+| central_account_uid | CA01 |
+| organization_uid | ORG01 |
+| center_uid | C01 |
 | patient_id | P01 |
-| center_id | C01 |
 | refresh_token_hash | hash-example |
 | expires_at | 2026-12-12T18:00Z |
 | revoked_at | — |
@@ -392,6 +418,22 @@ Onboarding-specific data is limited by the current Prisma schema: center address
 | created_by_user_type | system |
 | created_at | 2026-12-12T00:00Z |
 
+### program_category — proposed
+
+**Usage:** Shared reference list used to classify programs and filter the program catalogue.
+
+| Column | Example value |
+| --- | --- |
+| id | 1 |
+| uid | PCAT01 |
+| code | GLP1_WEIGHT_LOSS |
+| name | GLP-1 weight loss |
+| status | active |
+| created_at | 2026-12-12T00:00Z |
+| updated_at | 2026-12-12T00:00Z |
+
+**Rules:** `uid` and `code` are unique. Inactive categories remain available for existing references but cannot be selected for new programs. A centrally maintained list is proposed; category ownership and permissions remain to be decided.
+
 ### program
 
 **Usage:** Defines a treatment program offered by the clinic.
@@ -400,12 +442,17 @@ Onboarding-specific data is limited by the current Prisma schema: center address
 | --- | --- |
 | id | 1 |
 | uid | PR01 |
-| organization_id | ORG01 |
+| central_account_uid? | CA01 |
+| organization_uid? | ORG01 |
+| owner_type | ORGANIZATION |
+| program_category_uid | PCAT01 |
 | name | Weight Management |
 | status | active |
 | created_by | - |
 | created_by_user_type | system |
 | created_at | 2026-12-12T00:00Z |
+
+**Rules:** `owner_type` is `PLATFORM` or `ORGANIZATION`. Platform programs have no tenant UIDs; organization programs require both `central_account_uid` and `organization_uid`, and the organization must belong to that account. `program_category_uid` references `program_category.uid`. The proposed design assigns one category to a program, shared by its versions and center assignments. Whether centers can override a category and how category changes affect historical reporting remain open decisions.
 
 ### program_version
 
@@ -415,7 +462,9 @@ Onboarding-specific data is limited by the current Prisma schema: center address
 | --- | --- |
 | id | 1 |
 | uid | PRV01 |
-| program_id | PR01 |
+| central_account_uid? | CA01 |
+| organization_uid? | ORG01 |
+| program_uid | PR01 |
 | version_no | 1 |
 | settings_snapshot | — |
 | status | published |
@@ -432,14 +481,65 @@ Onboarding-specific data is limited by the current Prisma schema: center address
 | --- | --- |
 | id | 1 |
 | uid | CP01 |
-| center_id | C01 |
-| program_version_id | PRV01 |
+| central_account_uid | CA01 |
+| organization_uid | ORG01 |
+| center_uid | C01 |
+| program_version_uid | PRV01 |
 | effective_from | — |
 | effective_to | — |
 | status | active |
 | created_by | - |
 | created_by_user_type | system |
 | created_at | 2026-12-12T00:00Z |
+
+### center_program_plan — proposed
+
+**Usage:** Identifies a plan offered by a center for a particular enabled program. A center program can have multiple plans, such as one-, three- and six-month courses.
+
+| Column | Example value |
+| --- | --- |
+| id | 1 |
+| uid | CPPLAN01 |
+| central_account_uid | CA01 |
+| organization_uid | ORG01 |
+| center_uid | C01 |
+| center_program_uid | CP01 |
+| name | 3-month plan |
+| status | active |
+| created_at | 2026-12-12T00:00Z |
+| updated_at | 2026-12-12T00:00Z |
+
+**Rules:** `center_program_uid` references `center_program.uid`. Status controls whether the plan can be offered to new patients; historical selections must remain available for reference.
+
+### center_program_plan_version — proposed
+
+**Usage:** Preserves the patient-facing price, course duration and billing terms offered for a plan during an effective period.
+
+| Column | Example value |
+| --- | --- |
+| id | 1 |
+| uid | CPPLANVER01 |
+| central_account_uid | CA01 |
+| organization_uid | ORG01 |
+| center_uid | C01 |
+| center_program_plan_uid | CPPLAN01 |
+| version_no | 1 |
+| course_duration_value | 3 |
+| course_duration_unit | month |
+| amount_per_charge | 1119.00 |
+| currency | USD |
+| billing_type | recurring |
+| charge_interval_value? | 3 |
+| charge_interval_unit? | month |
+| visible_on_storefront | true |
+| status | published |
+| effective_from | 2026-12-12T00:00Z |
+| effective_to? | — |
+| created_at | 2026-12-12T00:00Z |
+
+**Rules:** `center_program_plan_uid` references `center_program_plan.uid`; its combination with `version_no` is unique. Charge amount is the patient-facing amount per charge, not pharmacy cost. Course duration and, for recurring billing, the charge interval must be positive. One-time billing has no recurring charge interval. Published terms are preserved; create a new version for changes and prevent overlapping published effective periods for the same plan. Retiring a plan must not alter existing patient terms.
+
+**Pending:** A patient enrollment or subscription must reference the accepted plan version, and its renewal, price-change notice and billing behavior need a separate design. A version table alone does not establish which terms a patient accepted.
 
 ### form
 
@@ -449,7 +549,9 @@ Onboarding-specific data is limited by the current Prisma schema: center address
 | --- | --- |
 | id | 1 |
 | uid | F01 |
-| organization_id | ORG01 |
+| central_account_uid? | CA01 |
+| organization_uid? | ORG01 |
+| owner_type | ORGANIZATION |
 | name | Intake |
 | purpose | patient_intake |
 | status | active |
@@ -465,7 +567,9 @@ Onboarding-specific data is limited by the current Prisma schema: center address
 | --- | --- |
 | id | 1 |
 | uid | FV01 |
-| form_id | F01 |
+| central_account_uid? | CA01 |
+| organization_uid? | ORG01 |
+| form_uid | F01 |
 | version_no | 1 |
 | schema_json | {questions:[...]} |
 | status | published |
@@ -482,8 +586,10 @@ Onboarding-specific data is limited by the current Prisma schema: center address
 | --- | --- |
 | id | 1 |
 | uid | FM01 |
-| center_id | C01 |
-| form_version_id | FV01 |
+| central_account_uid | CA01 |
+| organization_uid | ORG01 |
+| center_uid | C01 |
+| form_version_uid | FV01 |
 | status | active |
 | created_by | - |
 | created_by_user_type | system |
@@ -497,14 +603,18 @@ Onboarding-specific data is limited by the current Prisma schema: center address
 | --- | --- |
 | id | 1 |
 | uid | REQ01 |
-| program_version_id | PRV01 |
-| form_id | F01 |
+| central_account_uid? | CA01 |
+| organization_uid? | ORG01 |
+| program_version_uid | PRV01 |
+| form_uid | F01 |
 | purpose | intake |
 | required | yes |
 | sequence | 1 |
 | created_by | - |
 | created_by_user_type | system |
 | created_at | 2026-12-12T00:00Z |
+
+**Tenant and ownership rules:** `form.owner_type` is `PLATFORM` or `ORGANIZATION`. Platform forms have no tenant UIDs; organization forms require both account and organization UIDs. Program versions, form versions and program form requirements inherit their parent program's or form's tenant scope. Center-scoped program and form records require all three tenant UIDs. Validate that every organization belongs to the account and every center belongs to that organization and account; child scope must match its parent. A center may use a platform-shared record or a record owned by its own organization, never another organization's private record. Whether and how a shared record is published to a center remains to be defined.
 
 ### treatment_case
 
@@ -514,9 +624,9 @@ Onboarding-specific data is limited by the current Prisma schema: center address
 | --- | --- |
 | id | 1 |
 | uid | CASE01 |
-| central_account_id | CA01 |
-| organization_id | ORG01 |
-| center_id | C01 |
+| central_account_uid | CA01 |
+| organization_uid | ORG01 |
+| center_uid | C01 |
 | patient_id | P01 |
 | program_version_id | PRV01 |
 | source | clinic |
@@ -534,6 +644,9 @@ Onboarding-specific data is limited by the current Prisma schema: center address
 | --- | --- |
 | id | 1 |
 | uid | FR01 |
+| central_account_uid | CA01 |
+| organization_uid | ORG01 |
+| center_uid | C01 |
 | case_id | CASE01 |
 | patient_id | P01 |
 | requirement_id? | REQ01 |
@@ -554,8 +667,10 @@ Onboarding-specific data is limited by the current Prisma schema: center address
 | --- | --- |
 | id | 1 |
 | uid | INV01 |
+| central_account_uid | CA01 |
+| organization_uid | ORG01 |
+| center_uid | C01 |
 | patient_id | P01 |
-| center_id | C01 |
 | token_hash | hash-example |
 | expires_at | 2026-12-12T18:00Z |
 | revoked_at? | — |
@@ -572,6 +687,9 @@ Onboarding-specific data is limited by the current Prisma schema: center address
 | --- | --- |
 | id | 1 |
 | uid | J000000025 |
+| central_account_uid | CA01 |
+| organization_uid | ORG01 |
+| center_uid | C01 |
 | invitation_id | INV01 |
 | form_request_id | FR01 |
 | created_by | - |
@@ -586,6 +704,9 @@ Onboarding-specific data is limited by the current Prisma schema: center address
 | --- | --- |
 | id | 1 |
 | uid | SUB01 |
+| central_account_uid | CA01 |
+| organization_uid | ORG01 |
+| center_uid | C01 |
 | form_request_id | FR01 |
 | patient_id | P01 |
 | form_version_id | FV01 |
@@ -605,6 +726,9 @@ Onboarding-specific data is limited by the current Prisma schema: center address
 | --- | --- |
 | id | 1 |
 | uid | CON01 |
+| central_account_uid | CA01 |
+| organization_uid | ORG01 |
+| center_uid | C01 |
 | patient_id | P01 |
 | form_submission_id | SUB02 |
 | consent_version_id | FV02 |
@@ -626,6 +750,9 @@ Onboarding-specific data is limited by the current Prisma schema: center address
 | --- | --- |
 | id | 1 |
 | uid | J000000028 |
+| central_account_uid | CA01 |
+| organization_uid | ORG01 |
+| center_uid | C01 |
 | case_id | CASE01 |
 | consent_evidence_id | CON01 |
 | purpose | treatment |
@@ -641,6 +768,8 @@ Onboarding-specific data is limited by the current Prisma schema: center address
 | --- | --- |
 | id | 1 |
 | uid | RULE01 |
+| central_account_uid? | CA01 |
+| organization_uid? | ORG01 |
 | program_version_id | PRV01 |
 | version | 1 |
 | rule_set | {...} |
@@ -658,6 +787,9 @@ Onboarding-specific data is limited by the current Prisma schema: center address
 | --- | --- |
 | id | 1 |
 | uid | SCR01 |
+| central_account_uid | CA01 |
+| organization_uid | ORG01 |
+| center_uid | C01 |
 | case_id | CASE01 |
 | rule_version_id | RULE01 |
 | evaluation_status | completed |
@@ -678,9 +810,11 @@ Onboarding-specific data is limited by the current Prisma schema: center address
 | --- | --- |
 | id | 1 |
 | uid | SREV01 |
+| central_account_uid | CA01 |
+| organization_uid | ORG01 |
+| center_uid | C01 |
 | case_id | CASE01 |
 | screening_result_id | SCR01 |
-| center_id | C01 |
 | assigned_user_id? | U01 |
 | status | pending |
 | assigned_at? | — |
@@ -702,6 +836,9 @@ Onboarding-specific data is limited by the current Prisma schema: center address
 | --- | --- |
 | id | 1 |
 | uid | SREV-E01 |
+| central_account_uid | CA01 |
+| organization_uid | ORG01 |
+| center_uid | C01 |
 | screening_review_id | SREV01 |
 | actor_user_id | U01 |
 | event_type | assigned |
@@ -822,8 +959,10 @@ Onboarding-specific data is limited by the current Prisma schema: center address
 | --- | --- |
 | id | 1 |
 | uid | ENG01 |
+| central_account_uid | CA01 |
+| organization_uid | ORG01 |
+| center_uid | C01 |
 | provider_id | DR01 |
-| center_id | C01 |
 | active_from | — |
 | active_to | — |
 | status | active |
@@ -858,6 +997,9 @@ Onboarding-specific data is limited by the current Prisma schema: center address
 | --- | --- |
 | id | 1 |
 | uid | ASG01 |
+| central_account_uid | CA01 |
+| organization_uid | ORG01 |
+| center_uid | C01 |
 | case_id | CASE01 |
 | engagement_id | ENG01 |
 | assigned_by | U01 |
@@ -876,6 +1018,9 @@ Onboarding-specific data is limited by the current Prisma schema: center address
 | --- | --- |
 | id | 1 |
 | uid | PROP01 |
+| central_account_uid | CA01 |
+| organization_uid | ORG01 |
+| center_uid | C01 |
 | case_id | CASE01 |
 | proposed_by | U01 |
 | clinical_snapshot | — |
@@ -895,6 +1040,9 @@ Onboarding-specific data is limited by the current Prisma schema: center address
 | --- | --- |
 | id | 1 |
 | uid | DEC01 |
+| central_account_uid | CA01 |
+| organization_uid | ORG01 |
+| center_uid | C01 |
 | case_id | CASE01 |
 | engagement_id | ENG01 |
 | decision | lab_required |
@@ -913,6 +1061,9 @@ Onboarding-specific data is limited by the current Prisma schema: center address
 | --- | --- |
 | id | 1 |
 | uid | VIS01 |
+| central_account_uid | CA01 |
+| organization_uid | ORG01 |
+| center_uid | C01 |
 | case_id | CASE01 |
 | requested_by_engagement_id | ENG01 |
 | mode | video |
@@ -930,6 +1081,9 @@ Onboarding-specific data is limited by the current Prisma schema: center address
 | --- | --- |
 | id | 1 |
 | uid | APPT01 |
+| central_account_uid | CA01 |
+| organization_uid | ORG01 |
+| center_uid | C01 |
 | visit_request_id | VIS01 |
 | engagement_id | ENG01 |
 | start_at | — |
@@ -979,6 +1133,9 @@ Onboarding-specific data is limited by the current Prisma schema: center address
 | --- | --- |
 | id | 1 |
 | uid | LAB01 |
+| central_account_uid | CA01 |
+| organization_uid | ORG01 |
+| center_uid | C01 |
 | case_id | CASE01 |
 | lab_partner_id | LAB-P01 |
 | ordering_engagement_id | ENG01 |
@@ -998,6 +1155,9 @@ Onboarding-specific data is limited by the current Prisma schema: center address
 | --- | --- |
 | id | 1 |
 | uid | LI01 |
+| central_account_uid | CA01 |
+| organization_uid | ORG01 |
+| center_uid | C01 |
 | lab_order_id | LAB01 |
 | test_id | TEST01 |
 | code_snapshot | 004515 |
@@ -1015,6 +1175,9 @@ Onboarding-specific data is limited by the current Prisma schema: center address
 | --- | --- |
 | id | 1 |
 | uid | LDOC01 |
+| central_account_uid | CA01 |
+| organization_uid | ORG01 |
+| center_uid | C01 |
 | lab_order_id | LAB01 |
 | document_id | DOC01 |
 | purpose | requisition |
@@ -1031,6 +1194,9 @@ Onboarding-specific data is limited by the current Prisma schema: center address
 | --- | --- |
 | id | 1 |
 | uid | RES01 |
+| central_account_uid | CA01 |
+| organization_uid | ORG01 |
+| center_uid | C01 |
 | lab_order_id | LAB01 |
 | lab_order_item_id? | LI01 |
 | document_id? | DOC02 |
@@ -1050,6 +1216,9 @@ Onboarding-specific data is limited by the current Prisma schema: center address
 | --- | --- |
 | id | 1 |
 | uid | REV01 |
+| central_account_uid | CA01 |
+| organization_uid | ORG01 |
+| center_uid | C01 |
 | lab_result_id | RES01 |
 | reviewer_engagement_id | ENG01 |
 | reviewed_at | — |
@@ -1067,6 +1236,9 @@ Onboarding-specific data is limited by the current Prisma schema: center address
 | --- | --- |
 | id | 1 |
 | uid | RX01 |
+| central_account_uid | CA01 |
+| organization_uid | ORG01 |
+| center_uid | C01 |
 | case_id | CASE01 |
 | clinical_decision_id | DEC02 |
 | prescribing_engagement_id | ENG01 |
@@ -1085,6 +1257,9 @@ Onboarding-specific data is limited by the current Prisma schema: center address
 | --- | --- |
 | id | 1 |
 | uid | RXI01 |
+| central_account_uid | CA01 |
+| organization_uid | ORG01 |
+| center_uid | C01 |
 | prescription_id | RX01 |
 | source_proposal_id? | PROP01 |
 | drug_snapshot | Example medicine |
@@ -1113,6 +1288,9 @@ Onboarding-specific data is limited by the current Prisma schema: center address
 | --- | --- |
 | id | 1 |
 | uid | PDOC01 |
+| central_account_uid | CA01 |
+| organization_uid | ORG01 |
+| center_uid | C01 |
 | prescription_id | RX01 |
 | document_id | DOC03 |
 | purpose | signed_script |
@@ -1130,6 +1308,9 @@ Onboarding-specific data is limited by the current Prisma schema: center address
 | --- | --- |
 | id | 1 |
 | uid | INT01 |
+| central_account_uid? | CA01 |
+| organization_uid? | ORG01 |
+| center_uid? | C01 |
 | provider_type | pharmacy |
 | owner_scope | platform |
 | environment | sandbox |
@@ -1254,7 +1435,9 @@ Onboarding-specific data is limited by the current Prisma schema: center address
 | --- | --- |
 | id | 1 |
 | uid | CSP01 |
-| center_id | C01 |
+| central_account_uid | CA01 |
+| organization_uid | ORG01 |
+| center_uid | C01 |
 | pharmacy_product_id | SKU-A |
 | status | active |
 | effective_from | — |
@@ -1271,6 +1454,9 @@ Onboarding-specific data is limited by the current Prisma schema: center address
 | --- | --- |
 | id | 1 |
 | uid | PRICE01 |
+| central_account_uid | CA01 |
+| organization_uid | ORG01 |
+| center_uid | C01 |
 | center_pharmacy_product_id | CSP01 |
 | acquisition_cost | 100.00 |
 | clinic_price | 150.00 |
@@ -1289,8 +1475,10 @@ Onboarding-specific data is limited by the current Prisma schema: center address
 | --- | --- |
 | id | 1 |
 | uid | PO-A |
+| central_account_uid | CA01 |
+| organization_uid | ORG01 |
+| center_uid | C01 |
 | case_id | CASE01 |
-| center_id | C01 |
 | patient_id | P01 |
 | pharmacy_id | PH-A |
 | integration_account_id | INT01 |
@@ -1310,6 +1498,9 @@ Onboarding-specific data is limited by the current Prisma schema: center address
 | --- | --- |
 | id | 1 |
 | uid | POI-A |
+| central_account_uid | CA01 |
+| organization_uid | ORG01 |
+| center_uid | C01 |
 | order_id | PO-A |
 | prescription_item_id | RXI01 |
 | pharmacy_product_id | SKU-A |
@@ -1330,6 +1521,9 @@ Onboarding-specific data is limited by the current Prisma schema: center address
 | --- | --- |
 | id | 1 |
 | uid | ATT01 |
+| central_account_uid | CA01 |
+| organization_uid | ORG01 |
+| center_uid | C01 |
 | order_id | PO-A |
 | attempt_no | 1 |
 | request_key | order-send-01 |
@@ -1349,6 +1543,9 @@ Onboarding-specific data is limited by the current Prisma schema: center address
 | --- | --- |
 | id | 1 |
 | uid | EV01 |
+| central_account_uid | CA01 |
+| organization_uid | ORG01 |
+| center_uid | C01 |
 | order_id | PO-A |
 | source | pharmacy |
 | external_event_id? | EXT-E1 |
@@ -1367,6 +1564,9 @@ Onboarding-specific data is limited by the current Prisma schema: center address
 | --- | --- |
 | id | 1 |
 | uid | RR01 |
+| central_account_uid | CA01 |
+| organization_uid | ORG01 |
+| center_uid | C01 |
 | original_order_id | PO-A |
 | replacement_order_id? | PO-B |
 | reason | unavailable |
@@ -1386,6 +1586,9 @@ Onboarding-specific data is limited by the current Prisma schema: center address
 | --- | --- |
 | id | 1 |
 | uid | RRI01 |
+| central_account_uid | CA01 |
+| organization_uid | ORG01 |
+| center_uid | C01 |
 | reroute_id | RR01 |
 | original_item_id | POI-A |
 | replacement_item_id? | POI-B |
@@ -1405,6 +1608,9 @@ Onboarding-specific data is limited by the current Prisma schema: center address
 | --- | --- |
 | id | 1 |
 | uid | CR01 |
+| central_account_uid | CA01 |
+| organization_uid | ORG01 |
+| center_uid | C01 |
 | order_id | PO-A |
 | actor | U01 |
 | reason | unavailable |
@@ -1423,6 +1629,9 @@ Onboarding-specific data is limited by the current Prisma schema: center address
 | --- | --- |
 | id | 1 |
 | uid | SH01 |
+| central_account_uid | CA01 |
+| organization_uid | ORG01 |
+| center_uid | C01 |
 | order_id | PO-B |
 | carrier | Example Carrier |
 | tracking_ref | TRACK01 |
@@ -1441,6 +1650,9 @@ Onboarding-specific data is limited by the current Prisma schema: center address
 | --- | --- |
 | id | 1 |
 | uid | J000000067 |
+| central_account_uid | CA01 |
+| organization_uid | ORG01 |
+| center_uid | C01 |
 | shipment_id | SH01 |
 | order_item_id | POI-B |
 | quantity | 1 |
@@ -1457,6 +1669,9 @@ Onboarding-specific data is limited by the current Prisma schema: center address
 | --- | --- |
 | id | 1 |
 | uid | SE01 |
+| central_account_uid | CA01 |
+| organization_uid | ORG01 |
+| center_uid | C01 |
 | shipment_id | SH01 |
 | external_event_id? | EXT-S1 |
 | event_type | in_transit |
@@ -1474,10 +1689,10 @@ Onboarding-specific data is limited by the current Prisma schema: center address
 | --- | --- |
 | id | 1 |
 | uid | BP-P01 |
+| central_account_uid? | CA01 |
+| organization_uid? | ORG01 |
+| center_uid? | C01 |
 | party_type | patient |
-| central_account_id? | — |
-| organization_id? | — |
-| center_id? | — |
 | patient_id? | P01 |
 | pharmacy_id? | — |
 | lab_partner_id? | — |
@@ -1495,6 +1710,9 @@ Onboarding-specific data is limited by the current Prisma schema: center address
 | --- | --- |
 | id | 1 |
 | uid | CH-L |
+| central_account_uid | CA01 |
+| organization_uid | ORG01 |
+| center_uid | C01 |
 | case_id | CASE01 |
 | charge_type | lab |
 | payer_party_id? | BP-P01 |
@@ -1513,6 +1731,9 @@ Onboarding-specific data is limited by the current Prisma schema: center address
 | --- | --- |
 | id | 1 |
 | uid | CS01 |
+| central_account_uid | CA01 |
+| organization_uid | ORG01 |
+| center_uid | C01 |
 | charge_id | CH-L |
 | proposal_id? | — |
 | prescription_item_id? | — |
@@ -1534,6 +1755,9 @@ Onboarding-specific data is limited by the current Prisma schema: center address
 | --- | --- |
 | id | 1 |
 | uid | CHV-L1 |
+| central_account_uid | CA01 |
+| organization_uid | ORG01 |
+| center_uid | C01 |
 | charge_id | CH-L |
 | version_no | 1 |
 | description | Lab test |
@@ -1558,6 +1782,9 @@ Onboarding-specific data is limited by the current Prisma schema: center address
 | --- | --- |
 | id | 1 |
 | uid | Q-L |
+| central_account_uid | CA01 |
+| organization_uid | ORG01 |
+| center_uid | C01 |
 | case_id | CASE01 |
 | payer_party_id | BP-P01 |
 | currency | USD |
@@ -1576,6 +1803,9 @@ Onboarding-specific data is limited by the current Prisma schema: center address
 | --- | --- |
 | id | 1 |
 | uid | QV-L1 |
+| central_account_uid | CA01 |
+| organization_uid | ORG01 |
+| center_uid | C01 |
 | quote_id | Q-L |
 | version_no | 1 |
 | subtotal | 40.00 |
@@ -1595,6 +1825,9 @@ Onboarding-specific data is limited by the current Prisma schema: center address
 | --- | --- |
 | id | 1 |
 | uid | QL-L1 |
+| central_account_uid | CA01 |
+| organization_uid | ORG01 |
+| center_uid | C01 |
 | quote_version_id | QV-L1 |
 | charge_version_id | CHV-L1 |
 | description_snapshot | Lab test |
@@ -1612,6 +1845,9 @@ Onboarding-specific data is limited by the current Prisma schema: center address
 | --- | --- |
 | id | 1 |
 | uid | QA01 |
+| central_account_uid | CA01 |
+| organization_uid | ORG01 |
+| center_uid | C01 |
 | quote_version_id | QV-L1 |
 | actor_type | patient |
 | actor_id | P01 |
@@ -1630,6 +1866,9 @@ Onboarding-specific data is limited by the current Prisma schema: center address
 | --- | --- |
 | id | 1 |
 | uid | I-L |
+| central_account_uid? | CA01 |
+| organization_uid? | ORG01 |
+| center_uid? | C01 |
 | issuer_party_id | BP-ISSUER |
 | customer_party_id | BP-P01 |
 | case_id? | CASE01 |
@@ -1650,6 +1889,9 @@ Onboarding-specific data is limited by the current Prisma schema: center address
 | --- | --- |
 | id | 1 |
 | uid | IL-L1 |
+| central_account_uid? | CA01 |
+| organization_uid? | ORG01 |
+| center_uid? | C01 |
 | invoice_id | I-L |
 | charge_version_id? | CHV-L1 |
 | description | Lab test |
@@ -1673,6 +1915,9 @@ Onboarding-specific data is limited by the current Prisma schema: center address
 | --- | --- |
 | id | 1 |
 | uid | CN01 |
+| central_account_uid? | CA01 |
+| organization_uid? | ORG01 |
+| center_uid? | C01 |
 | invoice_id | I-L |
 | currency | USD |
 | reason | approved_adjustment |
@@ -1690,6 +1935,9 @@ Onboarding-specific data is limited by the current Prisma schema: center address
 | --- | --- |
 | id | 1 |
 | uid | CNL01 |
+| central_account_uid? | CA01 |
+| organization_uid? | ORG01 |
+| center_uid? | C01 |
 | credit_note_id | CN01 |
 | original_invoice_line_id | IL-L1 |
 | amount | 10.00 |
@@ -1706,6 +1954,9 @@ Onboarding-specific data is limited by the current Prisma schema: center address
 | --- | --- |
 | id | 1 |
 | uid | ADJ01 |
+| central_account_uid? | CA01 |
+| organization_uid? | ORG01 |
+| center_uid? | C01 |
 | old_charge_version_id | CHV-M1 |
 | new_charge_version_id? | CHV-M2 |
 | credit_note_line_id? | — |
@@ -1723,6 +1974,9 @@ Onboarding-specific data is limited by the current Prisma schema: center address
 | --- | --- |
 | id | 1 |
 | uid | MA01 |
+| central_account_uid? | CA01 |
+| organization_uid? | ORG01 |
+| center_uid? | C01 |
 | integration_account_id | INT-PAY |
 | owning_party_id | BP-ISSUER |
 | currency | USD |
@@ -1740,6 +1994,9 @@ Onboarding-specific data is limited by the current Prisma schema: center address
 | --- | --- |
 | id | 1 |
 | uid | PM01 |
+| central_account_uid? | CA01 |
+| organization_uid? | ORG01 |
+| center_uid? | C01 |
 | owner_party_id | BP-P01 |
 | merchant_account_id | MA01 |
 | vault_token_ref | token-example |
@@ -1759,6 +2016,9 @@ Onboarding-specific data is limited by the current Prisma schema: center address
 | --- | --- |
 | id | 1 |
 | uid | PRQ01 |
+| central_account_uid? | CA01 |
+| organization_uid? | ORG01 |
+| center_uid? | C01 |
 | payer_party_id | BP-P01 |
 | merchant_account_id | MA01 |
 | amount | 40.00 |
@@ -1778,6 +2038,9 @@ Onboarding-specific data is limited by the current Prisma schema: center address
 | --- | --- |
 | id | 1 |
 | uid | PRA01 |
+| central_account_uid? | CA01 |
+| organization_uid? | ORG01 |
+| center_uid? | C01 |
 | payment_request_id | PRQ01 |
 | invoice_line_id? | IL-L1 |
 | wallet_funding_intent_id? | — |
@@ -1795,6 +2058,9 @@ Onboarding-specific data is limited by the current Prisma schema: center address
 | --- | --- |
 | id | 1 |
 | uid | OP01 |
+| central_account_uid? | CA01 |
+| organization_uid? | ORG01 |
+| center_uid? | C01 |
 | payment_request_id | PRQ01 |
 | parent_operation_id? | — |
 | type | sale |
@@ -1820,6 +2086,9 @@ Onboarding-specific data is limited by the current Prisma schema: center address
 | --- | --- |
 | id | 1 |
 | uid | PE01 |
+| central_account_uid? | CA01 |
+| organization_uid? | ORG01 |
+| center_uid? | C01 |
 | operation_id | OP01 |
 | source | gateway |
 | external_event_id? | GWE01 |
@@ -1839,6 +2108,9 @@ Onboarding-specific data is limited by the current Prisma schema: center address
 | --- | --- |
 | id | 1 |
 | uid | APP01 |
+| central_account_uid? | CA01 |
+| organization_uid? | ORG01 |
+| center_uid? | C01 |
 | settled_operation_id | OP01 |
 | invoice_line_id | IL-L1 |
 | amount | 40.00 |
@@ -1857,6 +2129,9 @@ Onboarding-specific data is limited by the current Prisma schema: center address
 | --- | --- |
 | id | 1 |
 | uid | RA01 |
+| central_account_uid? | CA01 |
+| organization_uid? | ORG01 |
+| center_uid? | C01 |
 | refund_operation_id | OP-REF1 |
 | payment_application_id | APP01 |
 | amount | 10.00 |
@@ -1873,6 +2148,9 @@ Onboarding-specific data is limited by the current Prisma schema: center address
 | --- | --- |
 | id | 1 |
 | uid | RB01 |
+| central_account_uid? | CA01 |
+| organization_uid? | ORG01 |
+| center_uid? | C01 |
 | source_type | gateway |
 | merchant_account_id? | MA01 |
 | pharmacy_id? | — |
@@ -1893,6 +2171,9 @@ Onboarding-specific data is limited by the current Prisma schema: center address
 | --- | --- |
 | id | 1 |
 | uid | RL01 |
+| central_account_uid? | CA01 |
+| organization_uid? | ORG01 |
+| center_uid? | C01 |
 | batch_id | RB01 |
 | external_id | GW01 |
 | transaction_type | sale |
@@ -1912,6 +2193,9 @@ Onboarding-specific data is limited by the current Prisma schema: center address
 | --- | --- |
 | id | 1 |
 | uid | RM01 |
+| central_account_uid? | CA01 |
+| organization_uid? | ORG01 |
+| center_uid? | C01 |
 | reconciliation_line_id | RL01 |
 | payment_operation_id? | OP01 |
 | invoice_line_id? | — |
@@ -1930,6 +2214,9 @@ Onboarding-specific data is limited by the current Prisma schema: center address
 | --- | --- |
 | id | 1 |
 | uid | RE01 |
+| central_account_uid? | CA01 |
+| organization_uid? | ORG01 |
+| center_uid? | C01 |
 | batch_id | RB01 |
 | line_id? | — |
 | internal_ref? | — |
@@ -1949,6 +2236,9 @@ Onboarding-specific data is limited by the current Prisma schema: center address
 | --- | --- |
 | id | 1 |
 | uid | W01 |
+| central_account_uid? | CA01 |
+| organization_uid? | ORG01 |
+| center_uid? | C01 |
 | owner_party_id | BP-P01 |
 | tenant_scope_id | CA01 |
 | currency | USD |
@@ -1967,6 +2257,9 @@ Onboarding-specific data is limited by the current Prisma schema: center address
 | --- | --- |
 | id | 1 |
 | uid | WF01 |
+| central_account_uid? | CA01 |
+| organization_uid? | ORG01 |
+| center_uid? | C01 |
 | wallet_account_id | W01 |
 | funding_party_id | BP-P01 |
 | amount | 200.00 |
@@ -1985,6 +2278,9 @@ Onboarding-specific data is limited by the current Prisma schema: center address
 | --- | --- |
 | id | 1 |
 | uid | J-FUND01 |
+| central_account_uid? | CA01 |
+| organization_uid? | ORG01 |
+| center_uid? | C01 |
 | tenant_scope_id | CA01 |
 | currency | USD |
 | type | funding |
@@ -2006,6 +2302,9 @@ Onboarding-specific data is limited by the current Prisma schema: center address
 | --- | --- |
 | id | 1 |
 | uid | LA-W01 |
+| central_account_uid? | CA01 |
+| organization_uid? | ORG01 |
+| center_uid? | C01 |
 | tenant_scope_id | CA01 |
 | currency | USD |
 | account_type | wallet_liability |
@@ -2022,6 +2321,9 @@ Onboarding-specific data is limited by the current Prisma schema: center address
 | --- | --- |
 | id | 1 |
 | uid | WE01 |
+| central_account_uid? | CA01 |
+| organization_uid? | ORG01 |
+| center_uid? | C01 |
 | journal_id | J-FUND01 |
 | ledger_account_id | LA-W01 |
 | debit_or_credit | credit |
@@ -2039,6 +2341,9 @@ Onboarding-specific data is limited by the current Prisma schema: center address
 | --- | --- |
 | id | 1 |
 | uid | J000000099 |
+| central_account_uid? | CA01 |
+| organization_uid? | ORG01 |
+| center_uid? | C01 |
 | funding_intent_id | WF01 |
 | confirmed_payment_operation_id? | OP-FUND01 |
 | journal_id | J-FUND01 |
@@ -2054,6 +2359,9 @@ Onboarding-specific data is limited by the current Prisma schema: center address
 | --- | --- |
 | id | 1 |
 | uid | WH01 |
+| central_account_uid? | CA01 |
+| organization_uid? | ORG01 |
+| center_uid? | C01 |
 | wallet_account_id | W01 |
 | amount | 40.00 |
 | currency | USD |
@@ -2073,6 +2381,9 @@ Onboarding-specific data is limited by the current Prisma schema: center address
 | --- | --- |
 | id | 1 |
 | uid | WA01 |
+| central_account_uid? | CA01 |
+| organization_uid? | ORG01 |
+| center_uid? | C01 |
 | wallet_account_id | W01 |
 | invoice_line_id | IL-L1 |
 | journal_id | J-APPLY01 |
@@ -2091,6 +2402,9 @@ Onboarding-specific data is limited by the current Prisma schema: center address
 | --- | --- |
 | id | 1 |
 | uid | WR01 |
+| central_account_uid? | CA01 |
+| organization_uid? | ORG01 |
+| center_uid? | C01 |
 | wallet_account_id | W01 |
 | source_journal_id | J-FUND01 |
 | payment_operation_id? | OP-REF2 |
@@ -2109,8 +2423,10 @@ Onboarding-specific data is limited by the current Prisma schema: center address
 | --- | --- |
 | id | 1 |
 | uid | DOC01 |
+| central_account_uid? | CA01 |
+| organization_uid? | ORG01 |
+| center_uid? | C01 |
 | owner_scope | patient |
-| center_id? | C01 |
 | patient_id? | P01 |
 | provider_id? | — |
 | storage_provider | private |
@@ -2133,6 +2449,9 @@ Onboarding-specific data is limited by the current Prisma schema: center address
 | --- | --- |
 | id | 1 |
 | uid | N01 |
+| central_account_uid? | CA01 |
+| organization_uid? | ORG01 |
+| center_uid? | C01 |
 | case_id? | CASE01 |
 | patient_id? | P01 |
 | type | intake_invitation |
@@ -2151,6 +2470,9 @@ Onboarding-specific data is limited by the current Prisma schema: center address
 | --- | --- |
 | id | 1 |
 | uid | NDA01 |
+| central_account_uid? | CA01 |
+| organization_uid? | ORG01 |
+| center_uid? | C01 |
 | notification_id | N01 |
 | attempt_no | 1 |
 | provider | example |
@@ -2169,6 +2491,9 @@ Onboarding-specific data is limited by the current Prisma schema: center address
 | --- | --- |
 | id | 1 |
 | uid | IE01 |
+| central_account_uid? | CA01 |
+| organization_uid? | ORG01 |
+| center_uid? | C01 |
 | integration_account_id | INT01 |
 | external_event_id? | EXT-E1 |
 | event_type | order_rejected |
@@ -2189,6 +2514,9 @@ Onboarding-specific data is limited by the current Prisma schema: center address
 | --- | --- |
 | id | 1 |
 | uid | OUT01 |
+| central_account_uid? | CA01 |
+| organization_uid? | ORG01 |
+| center_uid? | C01 |
 | tenant_scope | CA01 |
 | aggregate_type/id | — |
 | event_type | intake_requested |
@@ -2208,8 +2536,10 @@ Onboarding-specific data is limited by the current Prisma schema: center address
 | --- | --- |
 | id | 1 |
 | uid | AUD01 |
+| central_account_uid? | CA01 |
+| organization_uid? | ORG01 |
+| center_uid? | C01 |
 | tenant_scope | CA01 |
-| center_id? | C01 |
 | actor_type/id | — |
 | action | case_created |
 | resource_type/id | — |
@@ -2326,9 +2656,11 @@ Onboarding-specific data is limited by the current Prisma schema: center address
 | --- | --- |
 | id | 1 |
 | uid | OSES01 |
+| central_account_uid | CA01 |
+| organization_uid? | ORG01 |
+| center_uid? | C01 |
 | jti (stored as uid) | OSES01 |
 | organization_user_uid | U01 |
-| central_account_uid | CA01 |
 | refresh_token_hash | secure-hash |
 | family_uid | FAM01 |
 | replaced_by_session_uid? | — |
@@ -2344,6 +2676,9 @@ Onboarding-specific data is limited by the current Prisma schema: center address
 | --- | --- |
 | id | 1 |
 | uid | DSES01 |
+| central_account_uid | CA01 |
+| organization_uid | ORG01 |
+| center_uid | C01 |
 | provider_id | DR01 |
 | provider_engagement_id | ENG01 |
 | refresh_token_hash | secure-hash |
@@ -2363,6 +2698,9 @@ Onboarding-specific data is limited by the current Prisma schema: center address
 | --- | --- |
 | id | 1 |
 | uid | POTP01 |
+| central_account_uid | CA01 |
+| organization_uid | ORG01 |
+| center_uid | C01 |
 | patient_auth_identity_id | AUTH01 |
 | purpose | login |
 | challenge_hash | secure-hash |
@@ -2382,6 +2720,7 @@ Onboarding-specific data is limited by the current Prisma schema: center address
 | --- | --- |
 | id | 1 |
 | uid | UOTP01 |
+| central_account_uid | CA01 |
 | organization_user_id | U01 |
 | channel | email |
 | purpose | login |
@@ -2421,6 +2760,9 @@ Onboarding-specific data is limited by the current Prisma schema: center address
 | --- | --- |
 | id | 1 |
 | uid | SINPUT01 |
+| central_account_uid | CA01 |
+| organization_uid | ORG01 |
+| center_uid | C01 |
 | screening_result_id | SCR01 |
 | form_submission_id | SUB01 |
 | form_version_id | FV01 |
@@ -2437,6 +2779,9 @@ Onboarding-specific data is limited by the current Prisma schema: center address
 | --- | --- |
 | id | 1 |
 | uid | SDISP01 |
+| central_account_uid | CA01 |
+| organization_uid | ORG01 |
+| center_uid | C01 |
 | screening_result_id | SCR01 |
 | screening_review_id? | SREV01 |
 | action | pending_policy_decision |
@@ -2453,6 +2798,9 @@ Onboarding-specific data is limited by the current Prisma schema: center address
 | --- | --- |
 | id | 1 |
 | uid | PROPVER01 |
+| central_account_uid | CA01 |
+| organization_uid | ORG01 |
+| center_uid | C01 |
 | case_proposed_medication_id | PROP01 |
 | version_no | 1 |
 | clinical_snapshot | {medicine: example} |
@@ -2473,6 +2821,9 @@ Onboarding-specific data is limited by the current Prisma schema: center address
 | --- | --- |
 | id | 1 |
 | uid | CDE01 |
+| central_account_uid | CA01 |
+| organization_uid | ORG01 |
+| center_uid | C01 |
 | clinical_decision_id | DEC02 |
 | form_submission_id? | SUB01 |
 | lab_result_review_id? | — |
@@ -2491,6 +2842,9 @@ Onboarding-specific data is limited by the current Prisma schema: center address
 | --- | --- |
 | id | 1 |
 | uid | VITAL01 |
+| central_account_uid | CA01 |
+| organization_uid | ORG01 |
+| center_uid | C01 |
 | case_id | CASE01 |
 | measured_by_user_id | U01 |
 | kind | weight |
@@ -2509,6 +2863,9 @@ Onboarding-specific data is limited by the current Prisma schema: center address
 | --- | --- |
 | id | 1 |
 | uid | FAMEND01 |
+| central_account_uid | CA01 |
+| organization_uid | ORG01 |
+| center_uid | C01 |
 | form_submission_id | SUB01 |
 | question_key | weight |
 | corrected_value | 82.5 |
@@ -2526,6 +2883,9 @@ Onboarding-specific data is limited by the current Prisma schema: center address
 | --- | --- |
 | id | 1 |
 | uid | NOTE01 |
+| central_account_uid | CA01 |
+| organization_uid | ORG01 |
+| center_uid | C01 |
 | case_id | CASE01 |
 | author_engagement_id | ENG01 |
 | version_no | 1 |
@@ -2544,6 +2904,9 @@ Onboarding-specific data is limited by the current Prisma schema: center address
 | --- | --- |
 | id | 1 |
 | uid | AEV01 |
+| central_account_uid | CA01 |
+| organization_uid | ORG01 |
+| center_uid | C01 |
 | appointment_id | APPT01 |
 | event_type | rescheduled |
 | actor_id | U01 |
@@ -2560,6 +2923,9 @@ Onboarding-specific data is limited by the current Prisma schema: center address
 | --- | --- |
 | id | 1 |
 | uid | CDOC01 |
+| central_account_uid | CA01 |
+| organization_uid | ORG01 |
+| center_uid | C01 |
 | case_id | CASE01 |
 | document_id | DOC01 |
 | purpose | intake_attachment |
@@ -2577,8 +2943,10 @@ Onboarding-specific data is limited by the current Prisma schema: center address
 | --- | --- |
 | id | 1 |
 | uid | TRACKGR01 |
+| central_account_uid | CA01 |
+| organization_uid | ORG01 |
+| center_uid | C01 |
 | patient_id | P01 |
-| center_id | C01 |
 | pharmacy_order_id | PO-B |
 | token_hash | secure-hash |
 | expires_at | 2026-12-19T00:00Z |
@@ -2595,6 +2963,9 @@ Onboarding-specific data is limited by the current Prisma schema: center address
 | --- | --- |
 | id | 1 |
 | uid | SHC01 |
+| central_account_uid | CA01 |
+| organization_uid | ORG01 |
+| center_uid | C01 |
 | case_id | CASE01 |
 | pharmacy_order_id | PO-B |
 | address_snapshot | {destination: patient} |
@@ -2613,6 +2984,9 @@ Onboarding-specific data is limited by the current Prisma schema: center address
 | --- | --- |
 | id | 1 |
 | uid | CHCOMP01 |
+| central_account_uid | CA01 |
+| organization_uid | ORG01 |
+| center_uid | C01 |
 | charge_version_id | CHV-M1 |
 | component_type | tax |
 | calculation_base | 150.00 |
@@ -2631,6 +3005,9 @@ Onboarding-specific data is limited by the current Prisma schema: center address
 | --- | --- |
 | id | 1 |
 | uid | RFD01 |
+| central_account_uid | CA01 |
+| organization_uid | ORG01 |
+| center_uid | C01 |
 | order_reroute_id | RR01 |
 | original_quote_version_id | QV-M1 |
 | replacement_quote_version_id | QV-M2 |
@@ -2652,6 +3029,9 @@ Onboarding-specific data is limited by the current Prisma schema: center address
 | --- | --- |
 | id | 1 |
 | uid | PSTATE01 |
+| central_account_uid | CA01 |
+| organization_uid | ORG01 |
+| center_uid | C01 |
 | pharmacy_order_id | PO-A |
 | submission_attempt_id | ATT01 |
 | integration_account_id | INT01 |
@@ -2671,6 +3051,9 @@ Onboarding-specific data is limited by the current Prisma schema: center address
 | --- | --- |
 | id | 1 |
 | uid | FALLOC01 |
+| central_account_uid | CA01 |
+| organization_uid | ORG01 |
+| center_uid | C01 |
 | prescription_item_id | RXI01 |
 | pharmacy_order_item_id | POI-A |
 | quantity | 1 |
@@ -2688,6 +3071,9 @@ Onboarding-specific data is limited by the current Prisma schema: center address
 | --- | --- |
 | id | 1 |
 | uid | WHE01 |
+| central_account_uid? | CA01 |
+| organization_uid? | ORG01 |
+| center_uid? | C01 |
 | wallet_hold_id | WH01 |
 | event_type | released |
 | amount | 40.00 |
@@ -2751,7 +3137,9 @@ Onboarding-specific data is limited by the current Prisma schema: center address
 | --- | --- |
 | id | 1 |
 | uid | ROUTEV01 |
-| center_id | C01 |
+| central_account_uid | CA01 |
+| organization_uid | ORG01 |
+| center_uid | C01 |
 | program_version_id | PRV01 |
 | jurisdiction | TX |
 | version_no | 1 |
@@ -2772,6 +3160,9 @@ Onboarding-specific data is limited by the current Prisma schema: center address
 | --- | --- |
 | id | 1 |
 | uid | RCAND01 |
+| central_account_uid | CA01 |
+| organization_uid | ORG01 |
+| center_uid | C01 |
 | routing_policy_version_id | ROUTEV01 |
 | pharmacy_location_id | PHLOC01 |
 | priority | 1 |
@@ -2789,6 +3180,9 @@ Onboarding-specific data is limited by the current Prisma schema: center address
 | --- | --- |
 | id | 1 |
 | uid | PFO01 |
+| central_account_uid | CA01 |
+| organization_uid | ORG01 |
+| center_uid | C01 |
 | case_id | CASE01 |
 | provider_engagement_id | ENG01 |
 | owing_party_id | BP-TO-CONFIRM |
@@ -2808,6 +3202,9 @@ Onboarding-specific data is limited by the current Prisma schema: center address
 | --- | --- |
 | id | 1 |
 | uid | POUT01 |
+| central_account_uid? | CA01 |
+| organization_uid? | ORG01 |
+| center_uid? | C01 |
 | payer_party_id | BP-TO-CONFIRM |
 | provider_party_id | BP-PROVIDER |
 | amount | 25.00 |
@@ -2826,6 +3223,9 @@ Onboarding-specific data is limited by the current Prisma schema: center address
 | --- | --- |
 | id | 1 |
 | uid | POA01 |
+| central_account_uid? | CA01 |
+| organization_uid? | ORG01 |
+| center_uid? | C01 |
 | provider_payout_id | POUT01 |
 | provider_fee_obligation_id | PFO01 |
 | amount | 25.00 |
@@ -2842,6 +3242,9 @@ Onboarding-specific data is limited by the current Prisma schema: center address
 | --- | --- |
 | id | 1 |
 | uid | REF01 |
+| central_account_uid | CA01 |
+| organization_uid | ORG01 |
+| center_uid | C01 |
 | patient_id | P01 |
 | case_id | CASE01 |
 | prescription_item_id | RXI01 |
@@ -2859,6 +3262,9 @@ Onboarding-specific data is limited by the current Prisma schema: center address
 | --- | --- |
 | id | 1 |
 | uid | RREV01 |
+| central_account_uid | CA01 |
+| organization_uid | ORG01 |
+| center_uid | C01 |
 | refill_request_id | REF01 |
 | provider_engagement_id | ENG01 |
 | clinical_decision_id | DEC03 |
@@ -2876,6 +3282,9 @@ Onboarding-specific data is limited by the current Prisma schema: center address
 | --- | --- |
 | id | 1 |
 | uid | ONB01 |
+| central_account_uid? | CA01 |
+| organization_uid? | ORG01 |
+| center_uid? | C01 |
 | initiated_by_type | platform_admin |
 | initiated_by_platform_admin_id? | ADM01 |
 | initiated_by_customer_contact | owner@example.test |
@@ -2900,6 +3309,9 @@ Onboarding-specific data is limited by the current Prisma schema: center address
 | --- | --- |
 | id | 1 |
 | uid | ONEV01 |
+| central_account_uid? | CA01 |
+| organization_uid? | ORG01 |
+| center_uid? | C01 |
 | onboarding_application_id | ONB01 |
 | event_type | owner_invited |
 | actor_type | platform_admin |
@@ -2917,8 +3329,10 @@ Onboarding-specific data is limited by the current Prisma schema: center address
 | --- | --- |
 | id | 1 |
 | uid | UINV01 |
+| central_account_uid? | CA01 |
+| organization_uid? | ORG01 |
+| center_uid? | C01 |
 | onboarding_application_id? | ONB01 |
-| central_account_id? | CA01 |
 | intended_email | owner@example.test |
 | role_purpose | initial_owner |
 | token_hash | secure-token-hash |
@@ -2938,11 +3352,11 @@ Onboarding-specific data is limited by the current Prisma schema: center address
 | --- | --- |
 | id | 1 |
 | uid | OPA01 |
+| central_account_uid? | CA01 |
+| organization_uid? | ORG01 |
+| center_uid? | C01 |
 | onboarding_application_id | ONB01 |
 | idempotency_key | onboarding-01 |
-| central_account_id? | CA01 |
-| organization_id? | ORG01 |
-| center_id? | C01 |
 | owner_user_id? | U01 |
 | status | completed |
 | completed_at? | 2026-12-12T10:10Z |
