@@ -1,4 +1,4 @@
-import { Controller, Get, UseFilters, UseGuards } from "@nestjs/common";
+import { Controller, Get, Query, UseFilters, UseGuards } from "@nestjs/common";
 import {
   ApiCookieAuth,
   ApiExtraModels,
@@ -11,7 +11,7 @@ import { apiSuccess } from "../../../common/helper/api-response";
 import { AdminAuthGuard } from "../auth/auth.guard";
 import { ErrorResponseDto } from "../auth/dto/auth-response.dto";
 import { SameOriginGuard } from "../auth/same-origin.guard";
-import { CenterResponseDto } from "./dto/center.dto";
+import { CenterListQueryDto, CenterResponseDto } from "./dto/center.dto";
 import { CenterGuard } from "./center.guard";
 import { CenterService } from "./center.service";
 
@@ -35,9 +35,9 @@ export class CenterController {
   constructor(private readonly service: CenterService) {}
 
   @Get()
-  @ApiOperation({ summary: "List all centers" })
+  @ApiOperation({ summary: "List centers with pagination and filters" })
   @ApiResponse({ status: 200, type: CenterResponseDto })
-  async list() {
-    return apiSuccess(await this.service.list());
+  async list(@Query() query: CenterListQueryDto) {
+    return apiSuccess(await this.service.list(query));
   }
 }

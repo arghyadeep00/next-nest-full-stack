@@ -21,9 +21,13 @@ import {
   IconSearch,
   IconUsers,
 } from "@tabler/icons-react";
+import { useDebouncedValue } from "@mantine/hooks";
 import { ApiError, api } from "@/lib/api/super-admin/client";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import SummaryCard from "@/components/super-admin/ui/SummaryCard";
+import TablePagination, {
+  type PaginationMeta,
+} from "@/components/super-admin/ui/TablePagination";
 
 type CenterStatus = "ACTIVE" | "INACTIVE" | "PENDING" | "SUSPENDED";
 type CreatorType =
@@ -56,6 +60,28 @@ type Center = {
   created_at: string;
   updated_at: string;
 };
+
+type CenterSummary = {
+  centers: number;
+  active: number;
+  pending: number;
+  centralAccounts: number;
+};
+
+type CenterListResponse = {
+  items: Center[];
+  meta: PaginationMeta;
+  summary: CenterSummary;
+};
+
+const EMPTY_SUMMARY: CenterSummary = {
+  centers: 0,
+  active: 0,
+  pending: 0,
+  centralAccounts: 0,
+};
+
+const DEFAULT_PAGE_SIZE = 10;
 
 const statusOptions: { value: string; label: string }[] = [
   { value: "ALL", label: "All statuses" },
@@ -102,28 +128,69 @@ function DetailRow({ label, value }: { label: string; value: string }) {
 
 export default function CenterPage() {
   const [centers, setCenters] = useState<Center[]>([]);
+  const [summary, setSummary] = useState<CenterSummary>(EMPTY_SUMMARY);
+  const [meta, setMeta] = useState<PaginationMeta>({
+    page: 1,
+    limit: DEFAULT_PAGE_SIZE,
+    total: 0,
+    totalPages: 1,
+  });
+  const [page, setPage] = useState(1);
+  const [limit, setLimit] = useState(DEFAULT_PAGE_SIZE);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [reloadKey, setReloadKey] = useState(0);
   const [search, setSearch] = useState("");
+  const [debouncedSearch] = useDebouncedValue(search, 300);
+  const [lastDebouncedSearch, setLastDebouncedSearch] =
+    useState(debouncedSearch);
   const [statusFilter, setStatusFilter] = useState<StatusFilter>("ALL");
   const [selectedCenter, setSelectedCenter] = useState<Center | null>(null);
 
+  if (lastDebouncedSearch !== debouncedSearch) {
+    setLastDebouncedSearch(debouncedSearch);
+    setPage(1);
+  }
+
   useEffect(() => {
     const controller = new AbortController();
+    let keepLoading = false;
 
     async function loadCenters() {
       setLoading(true);
       setError(null);
 
+      const params = new URLSearchParams({
+        page: String(page),
+        limit: String(limit),
+      });
+      const trimmedSearch = debouncedSearch.trim();
+      if (trimmedSearch) params.set("search", trimmedSearch);
+      if (statusFilter !== "ALL") params.set("status", statusFilter);
+
       try {
-        const response = await api.get<Center[]>("/admin/centers", {
-          signal: controller.signal,
-        });
-        if (!response.success || !Array.isArray(response.data)) {
+        const response = await api.get<CenterListResponse>(
+          `/admin/centers?${params.toString()}`,
+          { signal: controller.signal },
+        );
+        if (
+          !response.success ||
+          !response.data ||
+          !Array.isArray(response.data.items)
+        ) {
           throw new Error("The centers API returned an invalid response.");
         }
-        setCenters(response.data);
+
+        const nextMeta = response.data.meta;
+        if (nextMeta.total > 0 && page > nextMeta.totalPages) {
+          keepLoading = true;
+          setPage(nextMeta.totalPages);
+          return;
+        }
+
+        setCenters(response.data.items);
+        setMeta(nextMeta);
+        setSummary(response.data.summary);
       } catch (requestError) {
         if (controller.signal.aborted) return;
         setError(
@@ -134,50 +201,16 @@ export default function CenterPage() {
               : "Unable to load centers.",
         );
       } finally {
-        if (!controller.signal.aborted) setLoading(false);
+        if (!controller.signal.aborted && !keepLoading) setLoading(false);
       }
     }
 
     void loadCenters();
     return () => controller.abort();
-  }, [reloadKey]);
+  }, [page, limit, debouncedSearch, statusFilter, reloadKey]);
 
-  const summary = useMemo(
-    () => ({
-      centers: centers.length,
-      active: centers.filter((center) => center.status === "ACTIVE").length,
-      pending: centers.filter((center) => center.status === "PENDING").length,
-      centralAccounts: new Set(
-        centers.map((center) => center.central_account_uid),
-      ).size,
-    }),
-    [centers],
-  );
-
-  const filteredCenters = useMemo(() => {
-    const query = search.trim().toLowerCase();
-
-    return centers.filter((center) => {
-      const matchesStatus =
-        statusFilter === "ALL" || center.status === statusFilter;
-      const matchesSearch =
-        query.length === 0 ||
-        [
-          center.name,
-          center.uid,
-          center.code,
-          center.central_account?.name,
-          center.central_account_uid,
-          center.organization?.name,
-          center.organization_uid,
-          center.email,
-          center.phone,
-          center.address,
-        ].some((value) => (value ?? "").toLowerCase().includes(query));
-
-      return matchesStatus && matchesSearch;
-    });
-  }, [centers, search, statusFilter]);
+  const hasFilters =
+    debouncedSearch.trim().length > 0 || statusFilter !== "ALL";
 
   return (
     <div className="mx-auto w-full max-w-9xl">
@@ -230,7 +263,9 @@ export default function CenterPage() {
                 ? "Loading centers..."
                 : error
                   ? "Centers unavailable"
-                  : `${filteredCenters.length} of ${centers.length} centers`}
+                  : hasFilters
+                    ? `${meta.total.toLocaleString()} of ${summary.centers.toLocaleString()} centers`
+                    : `${meta.total.toLocaleString()} centers`}
             </Text>
           </div>
           <Group align="flex-end">
@@ -246,11 +281,12 @@ export default function CenterPage() {
               data={statusOptions}
               value={statusFilter}
               allowDeselect={false}
-              onChange={(value) =>
+              onChange={(value) => {
                 setStatusFilter(
                   value === "ALL" || isCenterStatus(value) ? value : "ALL",
-                )
-              }
+                );
+                setPage(1);
+              }}
             />
           </Group>
         </Group>
@@ -286,16 +322,18 @@ export default function CenterPage() {
                     </Text>
                   </Table.Td>
                 </Table.Tr>
-              ) : filteredCenters.length === 0 ? (
+              ) : centers.length === 0 ? (
                 <Table.Tr>
                   <Table.Td colSpan={8}>
                     <Text c="dimmed" ta="center" py="md">
-                      No centers match these filters.
+                      {hasFilters
+                        ? "No centers match these filters."
+                        : "No centers found."}
                     </Text>
                   </Table.Td>
                 </Table.Tr>
               ) : (
-                filteredCenters.map((center) => (
+                centers.map((center) => (
                   <Table.Tr key={center.uid}>
                     <Table.Td>
                       <Text fw={600}>{center.name}</Text>
@@ -362,6 +400,19 @@ export default function CenterPage() {
             </Table.Tbody>
           </Table>
         </Table.ScrollContainer>
+
+        <TablePagination
+          page={page}
+          limit={limit}
+          total={meta.total}
+          totalPages={meta.totalPages}
+          loading={loading}
+          onPageChange={setPage}
+          onLimitChange={(nextLimit) => {
+            setLimit(nextLimit);
+            setPage(1);
+          }}
+        />
       </Card>
 
       <Modal

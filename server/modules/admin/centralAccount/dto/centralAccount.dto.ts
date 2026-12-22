@@ -1,8 +1,29 @@
-import { ApiProperty } from "@nestjs/swagger";
+import { ApiProperty, ApiPropertyOptional } from "@nestjs/swagger";
+import { IsEnum, IsOptional, IsString, MaxLength } from "class-validator";
 import {
   CreatedByUserType,
   Status,
 } from "../../../../../prisma/generated/prisma/client";
+import {
+  PaginationMetaDto,
+  PaginationQueryDto,
+} from "../../../../common/dto/pagination.dto";
+
+export class CentralAccountListQueryDto extends PaginationQueryDto {
+  @ApiPropertyOptional({
+    maxLength: 120,
+    description: "Search by account name, UID, or owner name/email",
+  })
+  @IsOptional()
+  @IsString()
+  @MaxLength(120)
+  search?: string;
+
+  @ApiPropertyOptional({ enum: Status })
+  @IsOptional()
+  @IsEnum(Status)
+  status?: Status;
+}
 
 export class CentralAccountOwnerDto {
   @ApiProperty()
@@ -61,10 +82,35 @@ export class CentralAccountRecordDto {
   _count!: CentralAccountCountsDto;
 }
 
+export class CentralAccountSummaryDto {
+  @ApiProperty()
+  accounts!: number;
+
+  @ApiProperty()
+  active!: number;
+
+  @ApiProperty()
+  organizations!: number;
+
+  @ApiProperty()
+  users!: number;
+}
+
+export class CentralAccountListDataDto {
+  @ApiProperty({ type: [CentralAccountRecordDto] })
+  items!: CentralAccountRecordDto[];
+
+  @ApiProperty({ type: PaginationMetaDto })
+  meta!: PaginationMetaDto;
+
+  @ApiProperty({ type: CentralAccountSummaryDto })
+  summary!: CentralAccountSummaryDto;
+}
+
 export class CentralAccountResponseDto {
   @ApiProperty({ example: true })
   success!: boolean;
 
-  @ApiProperty({ type: [CentralAccountRecordDto] })
-  data!: CentralAccountRecordDto[];
+  @ApiProperty({ type: CentralAccountListDataDto })
+  data!: CentralAccountListDataDto;
 }

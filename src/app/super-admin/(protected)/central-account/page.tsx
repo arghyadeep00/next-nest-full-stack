@@ -22,9 +22,13 @@ import {
   IconUser,
   IconUsers,
 } from "@tabler/icons-react";
+import { useDebouncedValue } from "@mantine/hooks";
 import { ApiError, api } from "@/lib/api/super-admin/client";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import SummaryCard from "@/components/super-admin/ui/SummaryCard";
+import TablePagination, {
+  type PaginationMeta,
+} from "@/components/super-admin/ui/TablePagination";
 type AccountStatus = "ACTIVE" | "INACTIVE" | "PENDING" | "SUSPENDED";
 type CreatorType =
   "SYSTEM" | "PLATFORM_ADMIN" | "SUPER_ADMIN" | "ORGANIZATION_USER";
@@ -49,6 +53,28 @@ type CentralAccount = {
 
 type StatusFilter = "ALL" | AccountStatus;
 
+type CentralAccountSummary = {
+  accounts: number;
+  active: number;
+  organizations: number;
+  users: number;
+};
+
+type CentralAccountListResponse = {
+  items: CentralAccount[];
+  meta: PaginationMeta;
+  summary: CentralAccountSummary;
+};
+
+const EMPTY_SUMMARY: CentralAccountSummary = {
+  accounts: 0,
+  active: 0,
+  organizations: 0,
+  users: 0,
+};
+
+const DEFAULT_PAGE_SIZE = 10;
+
 function formatDate(value: string) {
   return new Intl.DateTimeFormat(undefined, {
     dateStyle: "medium",
@@ -57,33 +83,73 @@ function formatDate(value: string) {
 
 export default function CentralAccountPage() {
   const [accounts, setAccounts] = useState<CentralAccount[]>([]);
+  const [summary, setSummary] = useState<CentralAccountSummary>(EMPTY_SUMMARY);
+  const [meta, setMeta] = useState<PaginationMeta>({
+    page: 1,
+    limit: DEFAULT_PAGE_SIZE,
+    total: 0,
+    totalPages: 1,
+  });
+  const [page, setPage] = useState(1);
+  const [limit, setLimit] = useState(DEFAULT_PAGE_SIZE);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [reloadKey, setReloadKey] = useState(0);
   const [search, setSearch] = useState("");
+  const [debouncedSearch] = useDebouncedValue(search, 300);
+  const [lastDebouncedSearch, setLastDebouncedSearch] =
+    useState(debouncedSearch);
   const [statusFilter, setStatusFilter] = useState<StatusFilter>("ALL");
   const [selectedAccount, setSelectedAccount] = useState<CentralAccount | null>(
     null,
   );
 
+  if (lastDebouncedSearch !== debouncedSearch) {
+    setLastDebouncedSearch(debouncedSearch);
+    setPage(1);
+  }
+
   useEffect(() => {
     const controller = new AbortController();
+    let keepLoading = false;
 
     async function loadAccounts() {
       setLoading(true);
       setError(null);
 
+      const params = new URLSearchParams({
+        page: String(page),
+        limit: String(limit),
+      });
+      const trimmedSearch = debouncedSearch.trim();
+      if (trimmedSearch) params.set("search", trimmedSearch);
+      if (statusFilter !== "ALL") params.set("status", statusFilter);
+
       try {
-        const response = await api.get<CentralAccount[]>(
-          "/admin/central-accounts",
+        const response = await api.get<CentralAccountListResponse>(
+          `/admin/central-accounts?${params.toString()}`,
           { signal: controller.signal },
         );
-        if (!response.success || !Array.isArray(response.data)) {
+        if (
+          !response.success ||
+          !response.data ||
+          !Array.isArray(response.data.items)
+        ) {
           throw new Error(
             "The central account API returned an invalid response.",
           );
         }
-        setAccounts(response.data);
+
+        const nextMeta = response.data.meta;
+        if (nextMeta.total > 0 && page > nextMeta.totalPages) {
+          keepLoading = true;
+          setPage(nextMeta.totalPages);
+          return;
+        }
+
+        setAccounts(response.data.items);
+        setMeta(nextMeta);
+        setSummary(response.data.summary);
       } catch (requestError) {
         if (controller.signal.aborted) return;
         setError(
@@ -94,50 +160,16 @@ export default function CentralAccountPage() {
               : "Unable to load central accounts.",
         );
       } finally {
-        if (!controller.signal.aborted) setLoading(false);
+        if (!controller.signal.aborted && !keepLoading) setLoading(false);
       }
     }
 
     void loadAccounts();
     return () => controller.abort();
-  }, [reloadKey]);
+  }, [page, limit, debouncedSearch, statusFilter, reloadKey]);
 
-  const summary = useMemo(
-    () => ({
-      accounts: accounts.length,
-      active: accounts.filter((account) => account.status === "ACTIVE").length,
-      organizations: accounts.reduce(
-        (total, account) => total + account._count.organizations,
-        0,
-      ),
-      users: accounts.reduce(
-        (total, account) => total + account._count.users,
-        0,
-      ),
-    }),
-    [accounts],
-  );
-
-  const filteredAccounts = useMemo(() => {
-    const query = search.trim().toLowerCase();
-
-    return accounts.filter((account) => {
-      const matchesStatus =
-        statusFilter === "ALL" || account.status === statusFilter;
-      const matchesSearch =
-        query.length === 0 ||
-        [
-          account.name,
-          account.uid,
-          account.owner_user?.name,
-          account.owner_user?.email,
-        ]
-          .filter(Boolean)
-          .some((value) => value?.toLowerCase().includes(query));
-
-      return matchesStatus && matchesSearch;
-    });
-  }, [accounts, search, statusFilter]);
+  const hasFilters =
+    debouncedSearch.trim().length > 0 || statusFilter !== "ALL";
 
   return (
     <div className="mx-auto w-full max-w-9xl">
@@ -190,7 +222,9 @@ export default function CentralAccountPage() {
                 ? "Loading accounts..."
                 : error
                   ? "Accounts unavailable"
-                  : `${filteredAccounts.length} of ${accounts.length} accounts`}
+                  : hasFilters
+                    ? `${meta.total.toLocaleString()} of ${summary.accounts.toLocaleString()} accounts`
+                    : `${meta.total.toLocaleString()} accounts`}
             </Text>
           </div>
           <Group align="flex-end">
@@ -212,7 +246,7 @@ export default function CentralAccountPage() {
               ]}
               value={statusFilter}
               allowDeselect={false}
-              onChange={(value) =>
+              onChange={(value) => {
                 setStatusFilter(
                   value === "ACTIVE" ||
                     value === "INACTIVE" ||
@@ -220,8 +254,9 @@ export default function CentralAccountPage() {
                     value === "SUSPENDED"
                     ? value
                     : "ALL",
-                )
-              }
+                );
+                setPage(1);
+              }}
             />
           </Group>
         </Group>
@@ -257,16 +292,18 @@ export default function CentralAccountPage() {
                     </Text>
                   </Table.Td>
                 </Table.Tr>
-              ) : filteredAccounts.length === 0 ? (
+              ) : accounts.length === 0 ? (
                 <Table.Tr>
                   <Table.Td colSpan={8}>
                     <Text c="dimmed" ta="center" py="md">
-                      No central accounts match these filters.
+                      {hasFilters
+                        ? "No central accounts match these filters."
+                        : "No central accounts found."}
                     </Text>
                   </Table.Td>
                 </Table.Tr>
               ) : (
-                filteredAccounts.map((account) => (
+                accounts.map((account) => (
                   <Table.Tr key={account.uid}>
                     <Table.Td>
                       <Text fw={600}>{account.name}</Text>
@@ -318,6 +355,19 @@ export default function CentralAccountPage() {
             </Table.Tbody>
           </Table>
         </Table.ScrollContainer>
+
+        <TablePagination
+          page={page}
+          limit={limit}
+          total={meta.total}
+          totalPages={meta.totalPages}
+          loading={loading}
+          onPageChange={setPage}
+          onLimitChange={(nextLimit) => {
+            setLimit(nextLimit);
+            setPage(1);
+          }}
+        />
       </Card>
 
       <Modal
