@@ -31,9 +31,9 @@ __decorate([
     __metadata("design:type", String)
 ], SignupDto.prototype, "email", void 0);
 __decorate([
-    (0, swagger_1.ApiProperty)({ minLength: 12, maxLength: 72, writeOnly: true }),
+    (0, swagger_1.ApiProperty)({ minLength: 4, maxLength: 72, writeOnly: true }),
     (0, class_validator_1.IsString)(),
-    (0, class_validator_1.MinLength)(12),
+    (0, class_validator_1.MinLength)(4),
     (0, class_validator_1.MaxLength)(72),
     __metadata("design:type", String)
 ], SignupDto.prototype, "password", void 0);

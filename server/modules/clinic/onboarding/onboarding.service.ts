@@ -227,7 +227,7 @@ export class OnboardingService {
 
         const admin = await transaction.admin.findUnique({
           where: { uid: adminUid },
-          select: { id: true },
+          select: { id: true, uid: true },
         });
         if (!admin) throw new NotFoundException("Approving admin not found");
 
@@ -275,7 +275,7 @@ export class OnboardingService {
               actor_type: "PLATFORM_ADMIN",
               actor_id: admin.id,
               metadata: { centralAccountUid: account.uid },
-              created_by: admin.id,
+              created_by: admin.uid,
               created_by_user_type: "PLATFORM_ADMIN",
             },
           });
