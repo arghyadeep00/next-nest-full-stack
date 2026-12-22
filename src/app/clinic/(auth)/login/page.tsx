@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { Suspense, useState, type FormEvent } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { IconEye, IconEyeOff, IconLock } from "@tabler/icons-react";
@@ -10,6 +10,14 @@ import { loginClinic } from "../../../../lib/api/clinic/auth";
 import { portalTheme } from "../../../../styles/portal-theme";
 
 export default function ClinicLoginPage() {
+  return (
+    <Suspense fallback={<p>Loading login page...</p>}>
+      <LoginPage />
+    </Suspense>
+  );
+}
+
+function LoginPage() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const nextPath = searchParams.get("next") || "/clinic/dashboard";

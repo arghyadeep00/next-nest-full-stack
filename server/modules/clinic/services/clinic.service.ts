@@ -110,6 +110,7 @@ export class ClinicService {
             organization_uid: organization.uid,
             name: dto.initialCenterName.trim(),
             address: dto.initialCenterAddress?.trim() || null,
+            email,
             phone: dto.initialCenterPhone?.trim() || null,
             timezone: dto.initialCenterTimezone?.trim() || "Asia/Kolkata",
             status: "PENDING",
