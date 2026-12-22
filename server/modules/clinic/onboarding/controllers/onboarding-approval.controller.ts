@@ -9,11 +9,11 @@ import {
 } from "@nestjs/common";
 import { ApiCookieAuth, ApiOperation, ApiTags } from "@nestjs/swagger";
 import { Request } from "express";
-import { ApiExceptionFilter } from "../../../common/api-exception.filter";
-import { AdminAuthGuard, AdminRequest } from "../../admin/auth/auth.guard";
-import { SameOriginGuard } from "../../admin/auth/same-origin.guard";
-import { ClinicService } from "../services/clinic.service";
+import { ApiExceptionFilter } from "../../../../common/api-exception.filter";
+import { AdminAuthGuard, AdminRequest } from "../../../admin/auth/auth.guard";
+import { SameOriginGuard } from "../../../admin/auth/same-origin.guard";
 import { ApproveOnboardingParamDto } from "../dto/req/approve-onboarding.dto";
+import { OnboardingService } from "../onboarding.service";
 
 @ApiTags("Clinic onboarding administration")
 @Controller("api/admin/onboarding")
@@ -21,7 +21,7 @@ import { ApproveOnboardingParamDto } from "../dto/req/approve-onboarding.dto";
 @UseGuards(SameOriginGuard, AdminAuthGuard)
 @ApiCookieAuth("platform_admin_access")
 export class OnboardingApprovalController {
-  constructor(private readonly clinicService: ClinicService) {}
+  constructor(private readonly onboardingService: OnboardingService) {}
 
   @Patch(":centralAccountUid/approve")
   @ApiOperation({ summary: "Approve a pending clinic onboarding" })
@@ -30,7 +30,7 @@ export class OnboardingApprovalController {
     params: ApproveOnboardingParamDto,
     @Req() request: AdminRequest & Request,
   ) {
-    return this.clinicService.approveOnboarding(
+    return this.onboardingService.approveOnboarding(
       params.centralAccountUid,
       request.admin.uid,
     );

@@ -1,23 +1,16 @@
-import {
-  Body,
-  Controller,
-  Post,
-  UseFilters,
-  UseGuards,
-  ValidationPipe,
-} from "@nestjs/common";
+import { Body, Controller, Post, UseFilters, UseGuards } from "@nestjs/common";
 import { ApiCreatedResponse, ApiOperation, ApiTags } from "@nestjs/swagger";
-import { ApiExceptionFilter } from "../../../common/api-exception.filter";
-import { ClinicService } from "../services/clinic.service";
+import { ApiExceptionFilter } from "../../../../common/api-exception.filter";
 import { SubmitClinicOnboardingDto } from "../dto/req/onboarding.dto";
 import { OnboardingRateLimitGuard } from "../guards/onboarding-rate-limit.guard";
+import { OnboardingService } from "../onboarding.service";
 
 @ApiTags("Clinic onboarding")
 @Controller("api/clinic/onboarding")
 @UseFilters(ApiExceptionFilter)
 @UseGuards(OnboardingRateLimitGuard)
 export class ClinicOnboardingController {
-  constructor(private readonly clinicService: ClinicService) {}
+  constructor(private readonly onboardingService: OnboardingService) {}
 
   @Post()
   @ApiOperation({
@@ -28,10 +21,7 @@ export class ClinicOnboardingController {
   @ApiCreatedResponse({
     description: "Pending tenant entities were created for review.",
   })
-  submit(
-    @Body(new ValidationPipe({ transform: true, whitelist: true }))
-    dto: SubmitClinicOnboardingDto,
-  ) {
-    return this.clinicService.submitOnboardingApplication(dto);
+  submit(@Body() dto: SubmitClinicOnboardingDto) {
+    return this.onboardingService.submitOnboardingApplication(dto);
   }
 }

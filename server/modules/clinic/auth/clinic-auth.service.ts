@@ -9,9 +9,9 @@ import { createHash, randomBytes } from "crypto";
 import bcrypt from "bcryptjs";
 import jwt from "jsonwebtoken";
 import { Request, Response } from "express";
-import { PrismaService } from "../prisma/prisma.service";
-import { createUid, withUidRetry } from "../../common/uid";
-import { apiSuccess } from "../../common/helper/api-response";
+import { PrismaService } from "../../prisma/prisma.service";
+import { createUid, withUidRetry } from "../../../common/uid";
+import { apiSuccess } from "../../../common/helper/api-response";
 import { ClinicLoginDto } from "./dto/clinic-login.dto";
 
 const ACCESS_COOKIE = "clinic_access_token";

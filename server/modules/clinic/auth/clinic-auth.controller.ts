@@ -15,8 +15,8 @@ import {
   ApiTags,
 } from "@nestjs/swagger";
 import { Request, Response } from "express";
-import { ApiExceptionFilter } from "../../common/api-exception.filter";
-import { SameOriginGuard } from "../admin/auth/same-origin.guard";
+import { ApiExceptionFilter } from "../../../common/api-exception.filter";
+import { SameOriginGuard } from "../../admin/auth/same-origin.guard";
 import { ClinicAuthService } from "./clinic-auth.service";
 import { ClinicLoginDto } from "./dto/clinic-login.dto";
 

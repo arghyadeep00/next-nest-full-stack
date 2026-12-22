@@ -8,33 +8,11 @@ import bcrypt from "bcryptjs";
 import { PrismaService } from "../../prisma/prisma.service";
 import { createUid, withUidRetry } from "../../../common/uid";
 import { apiSuccess } from "../../../common/helper/api-response";
-import { CreateClinicDto } from "../dto/req/create-clinic.dto";
-import { UpdateClinicDto } from "../dto/req/update-clinic.dto";
-import { SubmitClinicOnboardingDto } from "../dto/req/onboarding.dto";
+import { SubmitClinicOnboardingDto } from "./dto/req/onboarding.dto";
 
 @Injectable()
-export class ClinicService {
+export class OnboardingService {
   constructor(private readonly prisma: PrismaService) {}
-
-  create(createClinicDto: CreateClinicDto) {
-    return "This action adds a new clinic";
-  }
-
-  findAll() {
-    return `This action returns all clinic`;
-  }
-
-  findOne(id: number) {
-    return `This action returns a #${id} clinic`;
-  }
-
-  update(id: number, updateClinicDto: UpdateClinicDto) {
-    return `This action updates a #${id} clinic`;
-  }
-
-  remove(id: number) {
-    return `This action removes a #${id} clinic`;
-  }
 
   async submitOnboardingApplication(dto: SubmitClinicOnboardingDto) {
     if (Buffer.byteLength(dto.password, "utf8") > 72) {
