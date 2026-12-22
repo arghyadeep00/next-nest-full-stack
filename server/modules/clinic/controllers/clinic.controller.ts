@@ -6,12 +6,15 @@ import {
   Patch,
   Param,
   Delete,
+  UseFilters,
 } from "@nestjs/common";
-import { ClinicService } from "./clinic.service";
-import { CreateClinicDto } from "./dto/create-clinic.dto";
-import { UpdateClinicDto } from "./dto/update-clinic.dto";
+import { ApiExceptionFilter } from "../../../common/api-exception.filter";
+import { CreateClinicDto } from "../dto/req/create-clinic.dto";
+import { UpdateClinicDto } from "../dto/req/update-clinic.dto";
+import { ClinicService } from "../services/clinic.service";
 
 @Controller("api/clinic")
+@UseFilters(ApiExceptionFilter)
 export class ClinicController {
   constructor(private readonly clinicService: ClinicService) {}
 

@@ -24,6 +24,16 @@ async function bootstrap() {
       { type: "apiKey", in: "cookie" },
       "platform_admin_access",
     )
+    .addCookieAuth(
+      "clinic_access_token",
+      { type: "apiKey", in: "cookie" },
+      "clinic_access_token",
+    )
+    .addCookieAuth(
+      "clinic_refresh_token",
+      { type: "apiKey", in: "cookie" },
+      "clinic_refresh_token",
+    )
     .build();
   const document = SwaggerModule.createDocument(app, swaggerConfig);
   SwaggerModule.setup("api/docs", app, document);
