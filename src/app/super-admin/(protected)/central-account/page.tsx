@@ -23,7 +23,7 @@ import {
   IconUsers,
 } from "@tabler/icons-react";
 import { useMemo, useState } from "react";
-
+import SummaryCard from "@/components/super-admin/ui/SummaryCard";
 type AccountStatus = "ACTIVE" | "INACTIVE";
 type CreatorType =
   "SYSTEM" | "PLATFORM_ADMIN" | "SUPER_ADMIN" | "ORGANIZATION_USER";
@@ -121,33 +121,6 @@ function formatDate(value: string) {
   }).format(new Date(value));
 }
 
-function SummaryCard({
-  label,
-  value,
-  icon,
-}: {
-  label: string;
-  value: number;
-  icon: React.ReactNode;
-}) {
-  return (
-    <Card withBorder radius="md" p="md">
-      <Group justify="space-between" align="flex-start">
-        <div>
-          <Text c="dimmed" size="sm">
-            {label}
-          </Text>
-          <Text fw={700} size="xl" mt={4}>
-            {value.toLocaleString()}
-          </Text>
-        </div>
-        <div className="rounded-md bg-surface-muted p-2 text-primary">
-          {icon}
-        </div>
-      </Group>
-    </Card>
-  );
-}
 
 export default function CentralAccountPage() {
   const [search, setSearch] = useState("");
@@ -195,25 +168,7 @@ export default function CentralAccountPage() {
   }, [search, statusFilter]);
 
   return (
-    <div className="mx-auto w-full max-w-7xl">
-      <Group justify="space-between" align="flex-start" mb="lg">
-        <div>
-          <Title order={1} className="text-2xl! text-primary!">
-            Central Accounts
-          </Title>
-          <Text c="dimmed" mt={4}>
-            Review customer accounts, owners, and linked organizations.
-          </Text>
-        </div>
-        <Badge size="lg" variant="light" color="blue">
-          Demo data
-        </Badge>
-      </Group>
-
-      <Alert color="blue" title="Sample data only" mb="lg">
-        These example accounts are held in the page and are not saved to the
-        database.
-      </Alert>
+    <div className="mx-auto w-full max-w-9xl">
 
       <div className="mb-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <SummaryCard

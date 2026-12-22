@@ -19,17 +19,20 @@ import {
   IconLogout2,
   IconUserShield,
   IconHome,
+  IconMapPinned,
+  IconBriefcasePin,
 } from "@tabler/icons-react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { api } from "@/lib/api/super-admin/client";
+import Image from "next/image";
 
 const menuItems = [
   { name: "Home", path: "/super-admin/home", icon: IconHome },
   {
     name: "Central Account",
     path: "/super-admin/central-account",
-    icon: IconBuilding,
+    icon: IconBriefcasePin,
   },
   {
     name: "Organization",
@@ -44,7 +47,7 @@ const menuItems = [
   {
     name: "Center",
     path: "/super-admin/center",
-    icon: IconUsers,
+    icon: IconMapPinned,
   },
   {
     name: "Manage Admin",
@@ -74,10 +77,8 @@ export default function Sidebar() {
   return (
     <aside className="hidden w-58 shrink-0 flex-col border-r border-border bg-surface md:flex">
       {/* Logo */}
-      <div className="flex h-16.25 items-center border-b px-4">
-        <h2 className="text-lg font-bold text-primary">
-          INSPIRELY<span className="text-danger">MD</span>
-        </h2>
+      <div className="flex h-16.25 items-center border-b border-border px-4">
+        <Image src={"/logo.webp"} height={30} width={120} alt="logo" />
       </div>
 
       {/* Admin Profile */}
@@ -112,7 +113,7 @@ export default function Sidebar() {
       </nav>
 
       {/* Bottom Profile */}
-      <div className="border-t p-4">
+      <div className="border border-border p-4">
         <button
           type="button"
           onClick={handleLogout}

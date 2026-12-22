@@ -164,6 +164,8 @@ html:root[data-mantine-color-scheme="light"] {
   padding: 10px 18px;
 }
 
+
+
 .btn-primary:hover {
   background: var(--primary-hover);
 }
