@@ -91,7 +91,6 @@ export class OnboardingService {
             email,
             phone: dto.initialCenterPhone?.trim() || null,
             timezone: dto.initialCenterTimezone?.trim() || "Asia/Kolkata",
-            email,
             status: "PENDING",
             created_by_user_type: "SYSTEM",
           },

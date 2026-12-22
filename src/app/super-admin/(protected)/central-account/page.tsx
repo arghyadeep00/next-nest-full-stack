@@ -22,9 +22,10 @@ import {
   IconUser,
   IconUsers,
 } from "@tabler/icons-react";
-import { useMemo, useState } from "react";
+import { ApiError, api } from "@/lib/api/super-admin/client";
+import { useEffect, useMemo, useState } from "react";
 import SummaryCard from "@/components/super-admin/ui/SummaryCard";
-type AccountStatus = "ACTIVE" | "INACTIVE";
+type AccountStatus = "ACTIVE" | "INACTIVE" | "PENDING" | "SUSPENDED";
 type CreatorType =
   "SYSTEM" | "PLATFORM_ADMIN" | "SUPER_ADMIN" | "ORGANIZATION_USER";
 
@@ -48,108 +49,79 @@ type CentralAccount = {
 
 type StatusFilter = "ALL" | AccountStatus;
 
-const demoAccounts: CentralAccount[] = [
-  {
-    id: 1,
-    uid: "10000000-0000-4000-8000-000000000001",
-    owner_user_uid: "20000000-0000-4000-8000-000000000001",
-    owner_user: {
-      uid: "20000000-0000-4000-8000-000000000001",
-      name: "Jordan Rivera",
-      email: "jordan.rivera@example.test",
-    },
-    name: "Wellness Group",
-    status: "ACTIVE",
-    created_by: 1,
-    created_by_user_type: "SUPER_ADMIN",
-    created_at: "2026-12-12T10:00:00.000Z",
-    updated_at: "2026-12-15T13:30:00.000Z",
-    _count: { organizations: 3, centers: 8, users: 21 },
-  },
-  {
-    id: 2,
-    uid: "10000000-0000-4000-8000-000000000002",
-    owner_user_uid: "20000000-0000-4000-8000-000000000002",
-    owner_user: {
-      uid: "20000000-0000-4000-8000-000000000002",
-      name: "Morgan Ellis",
-      email: "morgan.ellis@example.test",
-    },
-    name: "Northstar Health Network",
-    status: "ACTIVE",
-    created_by: 1,
-    created_by_user_type: "SUPER_ADMIN",
-    created_at: "2026-11-28T15:20:00.000Z",
-    updated_at: "2026-12-10T09:15:00.000Z",
-    _count: { organizations: 2, centers: 5, users: 13 },
-  },
-  {
-    id: 3,
-    uid: "10000000-0000-4000-8000-000000000003",
-    owner_user_uid: null,
-    owner_user: null,
-    name: "Harborview Care Partners",
-    status: "INACTIVE",
-    created_by: 2,
-    created_by_user_type: "PLATFORM_ADMIN",
-    created_at: "2026-10-04T08:45:00.000Z",
-    updated_at: "2026-12-02T11:00:00.000Z",
-    _count: { organizations: 1, centers: 2, users: 4 },
-  },
-  {
-    id: 4,
-    uid: "10000000-0000-4000-8000-000000000004",
-    owner_user_uid: "20000000-0000-4000-8000-000000000004",
-    owner_user: {
-      uid: "20000000-0000-4000-8000-000000000004",
-      name: "Casey Bennett",
-      email: "casey.bennett@example.test",
-    },
-    name: "Pinecrest Medical",
-    status: "ACTIVE",
-    created_by: 1,
-    created_by_user_type: "SUPER_ADMIN",
-    created_at: "2026-09-16T12:10:00.000Z",
-    updated_at: "2026-11-30T16:40:00.000Z",
-    _count: { organizations: 5, centers: 11, users: 32 },
-  },
-];
-
 function formatDate(value: string) {
   return new Intl.DateTimeFormat(undefined, {
     dateStyle: "medium",
   }).format(new Date(value));
 }
 
-
 export default function CentralAccountPage() {
+  const [accounts, setAccounts] = useState<CentralAccount[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [reloadKey, setReloadKey] = useState(0);
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState<StatusFilter>("ALL");
   const [selectedAccount, setSelectedAccount] = useState<CentralAccount | null>(
     null,
   );
 
+  useEffect(() => {
+    const controller = new AbortController();
+
+    async function loadAccounts() {
+      setLoading(true);
+      setError(null);
+
+      try {
+        const response = await api.get<CentralAccount[]>(
+          "/admin/central-accounts",
+          { signal: controller.signal },
+        );
+        if (!response.success || !Array.isArray(response.data)) {
+          throw new Error(
+            "The central account API returned an invalid response.",
+          );
+        }
+        setAccounts(response.data);
+      } catch (requestError) {
+        if (controller.signal.aborted) return;
+        setError(
+          requestError instanceof ApiError
+            ? requestError.message
+            : requestError instanceof Error
+              ? requestError.message
+              : "Unable to load central accounts.",
+        );
+      } finally {
+        if (!controller.signal.aborted) setLoading(false);
+      }
+    }
+
+    void loadAccounts();
+    return () => controller.abort();
+  }, [reloadKey]);
+
   const summary = useMemo(
     () => ({
-      accounts: demoAccounts.length,
-      active: demoAccounts.filter((account) => account.status === "ACTIVE")
-        .length,
-      organizations: demoAccounts.reduce(
+      accounts: accounts.length,
+      active: accounts.filter((account) => account.status === "ACTIVE").length,
+      organizations: accounts.reduce(
         (total, account) => total + account._count.organizations,
         0,
       ),
-      users: demoAccounts.reduce(
+      users: accounts.reduce(
         (total, account) => total + account._count.users,
         0,
       ),
     }),
-    [],
+    [accounts],
   );
 
   const filteredAccounts = useMemo(() => {
     const query = search.trim().toLowerCase();
 
-    return demoAccounts.filter((account) => {
+    return accounts.filter((account) => {
       const matchesStatus =
         statusFilter === "ALL" || account.status === statusFilter;
       const matchesSearch =
@@ -165,11 +137,10 @@ export default function CentralAccountPage() {
 
       return matchesStatus && matchesSearch;
     });
-  }, [search, statusFilter]);
+  }, [accounts, search, statusFilter]);
 
   return (
     <div className="mx-auto w-full max-w-9xl">
-
       <div className="mb-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <SummaryCard
           label="Central accounts"
@@ -193,6 +164,21 @@ export default function CentralAccountPage() {
         />
       </div>
 
+      {error && (
+        <Alert color="red" title="Unable to load central accounts" mb="md">
+          <Group justify="space-between" align="center">
+            <Text size="sm">{error}</Text>
+            <Button
+              color="red"
+              variant="light"
+              onClick={() => setReloadKey((key) => key + 1)}
+            >
+              Retry
+            </Button>
+          </Group>
+        </Alert>
+      )}
+
       <Card withBorder radius="md" p="lg">
         <Group justify="space-between" align="flex-end" mb="md">
           <div>
@@ -200,7 +186,11 @@ export default function CentralAccountPage() {
               All central accounts
             </Title>
             <Text c="dimmed" size="sm" mt={4}>
-              {filteredAccounts.length} of {demoAccounts.length} accounts
+              {loading
+                ? "Loading accounts..."
+                : error
+                  ? "Accounts unavailable"
+                  : `${filteredAccounts.length} of ${accounts.length} accounts`}
             </Text>
           </div>
           <Group align="flex-end">
@@ -217,12 +207,19 @@ export default function CentralAccountPage() {
                 { value: "ALL", label: "All statuses" },
                 { value: "ACTIVE", label: "Active" },
                 { value: "INACTIVE", label: "Inactive" },
+                { value: "PENDING", label: "Pending" },
+                { value: "SUSPENDED", label: "Suspended" },
               ]}
               value={statusFilter}
               allowDeselect={false}
               onChange={(value) =>
                 setStatusFilter(
-                  value === "ACTIVE" || value === "INACTIVE" ? value : "ALL",
+                  value === "ACTIVE" ||
+                    value === "INACTIVE" ||
+                    value === "PENDING" ||
+                    value === "SUSPENDED"
+                    ? value
+                    : "ALL",
                 )
               }
             />
@@ -244,7 +241,23 @@ export default function CentralAccountPage() {
               </Table.Tr>
             </Table.Thead>
             <Table.Tbody>
-              {filteredAccounts.length === 0 ? (
+              {loading ? (
+                <Table.Tr>
+                  <Table.Td colSpan={8}>
+                    <Text c="dimmed" ta="center" py="md">
+                      Loading central accounts...
+                    </Text>
+                  </Table.Td>
+                </Table.Tr>
+              ) : error ? (
+                <Table.Tr>
+                  <Table.Td colSpan={8}>
+                    <Text c="red" ta="center" py="md">
+                      Central accounts could not be loaded.
+                    </Text>
+                  </Table.Td>
+                </Table.Tr>
+              ) : filteredAccounts.length === 0 ? (
                 <Table.Tr>
                   <Table.Td colSpan={8}>
                     <Text c="dimmed" ta="center" py="md">
