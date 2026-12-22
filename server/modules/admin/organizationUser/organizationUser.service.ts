@@ -11,27 +11,51 @@ import { OrganizationUserListQueryDto } from "./dto/organizationUser.dto";
 export class OrganizationUserService {
   constructor(private readonly prisma: PrismaService) {}
 
-  async list(query: OrganizationUserListQueryDto = {}) {
+  async list(
+    query: OrganizationUserListQueryDto = {},
+    organizationUid?: string,
+  ) {
     const { page, limit, skip } = getPagination(query);
     const search = query.search?.trim();
     const centralAccountUid = query.central_account_uid?.trim();
+    const selectedOrganizationUid = organizationUid?.trim();
+    const filters: Prisma.organization_userWhereInput[] = [];
+
+    if (selectedOrganizationUid) {
+      filters.push({
+        OR: [
+          {
+            organization_accesses: {
+              some: { organization_uid: selectedOrganizationUid },
+            },
+          },
+          {
+            center_accesses: {
+              some: { organization_uid: selectedOrganizationUid },
+            },
+          },
+        ],
+      });
+    }
+
+    if (search) {
+      filters.push({
+        OR: [
+          { name: { contains: search, mode: "insensitive" } },
+          { email: { contains: search, mode: "insensitive" } },
+          { uid: { contains: search, mode: "insensitive" } },
+          {
+            central_account_uid: { contains: search, mode: "insensitive" },
+          },
+        ],
+      });
+    }
 
     const where: Prisma.organization_userWhereInput = {
       ...(query.status ? { status: query.status } : {}),
       ...(query.type ? { type: query.type } : {}),
       ...(centralAccountUid ? { central_account_uid: centralAccountUid } : {}),
-      ...(search
-        ? {
-            OR: [
-              { name: { contains: search, mode: "insensitive" } },
-              { email: { contains: search, mode: "insensitive" } },
-              { uid: { contains: search, mode: "insensitive" } },
-              {
-                central_account_uid: { contains: search, mode: "insensitive" },
-              },
-            ],
-          }
-        : {}),
+      ...(filters.length > 0 ? { AND: filters } : {}),
     };
 
     const [items, total, users, active, pending, accountGroups] =

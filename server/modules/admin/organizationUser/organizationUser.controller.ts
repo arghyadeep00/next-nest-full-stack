@@ -1,4 +1,11 @@
-import { Controller, Get, Query, UseFilters, UseGuards } from "@nestjs/common";
+import {
+  Controller,
+  Get,
+  Param,
+  Query,
+  UseFilters,
+  UseGuards,
+} from "@nestjs/common";
 import {
   ApiCookieAuth,
   ApiExtraModels,
@@ -13,6 +20,7 @@ import { ErrorResponseDto } from "../auth/dto/auth-response.dto";
 import { SameOriginGuard } from "../auth/same-origin.guard";
 import {
   OrganizationUserListQueryDto,
+  OrganizationUserOrganizationParamDto,
   OrganizationUserResponseDto,
 } from "./dto/organizationUser.dto";
 import { OrganizationUserGuard } from "./organizationUser.guard";
@@ -44,5 +52,17 @@ export class OrganizationUserController {
   @ApiResponse({ status: 200, type: OrganizationUserResponseDto })
   async list(@Query() query: OrganizationUserListQueryDto) {
     return apiSuccess(await this.service.list(query));
+  }
+
+  @Get("by-organization/:organizationUid")
+  @ApiOperation({
+    summary: "List users associated with an organization",
+  })
+  @ApiResponse({ status: 200, type: OrganizationUserResponseDto })
+  async listByOrganization(
+    @Param() params: OrganizationUserOrganizationParamDto,
+    @Query() query: OrganizationUserListQueryDto,
+  ) {
+    return apiSuccess(await this.service.list(query, params.organizationUid));
   }
 }

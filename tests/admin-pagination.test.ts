@@ -257,7 +257,7 @@ test("OrganizationUserService.list queries only organization_user table without 
       },
       count: async (args?: { where?: Record<string, unknown> }) => {
         if (!args?.where) return 22;
-        if ("OR" in args.where) {
+        if ("AND" in args.where) {
           capturedCountWhere = args.where;
           return 3;
         }
@@ -276,14 +276,17 @@ test("OrganizationUserService.list queries only organization_user table without 
   const service = new OrganizationUserService(
     prisma as unknown as PrismaService,
   );
-  const result = await service.list({
-    page: 2,
-    limit: 5,
-    search: " jane ",
-    status: Status.ACTIVE,
-    type: OrganizationUserType.OWNER,
-    central_account_uid: " ca-1 ",
-  });
+  const result = await service.list(
+    {
+      page: 2,
+      limit: 5,
+      search: " jane ",
+      status: Status.ACTIVE,
+      type: OrganizationUserType.OWNER,
+      central_account_uid: " ca-1 ",
+    },
+    " org-1 ",
+  );
 
   assert.equal(capturedFindArgs?.skip, 5);
   assert.equal(capturedFindArgs?.take, 5);
@@ -312,10 +315,22 @@ test("OrganizationUserService.list queries only organization_user table without 
     (capturedFindArgs?.where as Record<string, unknown>)?.central_account_uid,
     "ca-1",
   );
+  const filters = (
+    capturedFindArgs?.where as {
+      AND?: Record<string, unknown>[];
+    }
+  )?.AND;
+  assert.equal(filters?.length, 2);
+  assert.deepEqual(filters?.[0], {
+    OR: [
+      { organization_accesses: { some: { organization_uid: "org-1" } } },
+      { center_accesses: { some: { organization_uid: "org-1" } } },
+    ],
+  });
   assert.equal(capturedCountWhere?.status, Status.ACTIVE);
   assert.equal(capturedCountWhere?.type, OrganizationUserType.OWNER);
   assert.equal(capturedCountWhere?.central_account_uid, "ca-1");
-  assert.equal(Array.isArray(capturedCountWhere?.OR), true);
+  assert.deepEqual(capturedCountWhere?.AND, filters);
   assert.deepEqual(result.meta, {
     page: 2,
     limit: 5,

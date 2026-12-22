@@ -1,5 +1,11 @@
 import { ApiProperty, ApiPropertyOptional } from "@nestjs/swagger";
-import { IsEnum, IsOptional, IsString, MaxLength } from "class-validator";
+import {
+  IsEnum,
+  IsNotEmpty,
+  IsOptional,
+  IsString,
+  MaxLength,
+} from "class-validator";
 import {
   CreatedByUserType,
   OrganizationUserType,
@@ -38,6 +44,14 @@ export class OrganizationUserListQueryDto extends PaginationQueryDto {
   @IsString()
   @MaxLength(120)
   central_account_uid?: string;
+}
+
+export class OrganizationUserOrganizationParamDto {
+  @ApiProperty()
+  @IsString()
+  @IsNotEmpty()
+  @MaxLength(120)
+  organizationUid!: string;
 }
 
 export class OrganizationUserRecordDto {
