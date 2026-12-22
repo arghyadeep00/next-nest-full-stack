@@ -230,11 +230,7 @@ export default function CenterPage() {
           value={summary.pending}
           icon={<IconEye size={20} />}
         />
-        <SummaryCard
-          label="Central accounts"
-          value={summary.centralAccounts}
-          icon={<IconUsers size={20} />}
-        />
+        {/* <button className="btn-primary">Add clinic</button> */}
       </div>
 
       {error && (
