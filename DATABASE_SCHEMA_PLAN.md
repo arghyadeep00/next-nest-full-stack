@@ -2435,12 +2435,14 @@ Onboarding-specific data is limited by the current Prisma schema: center address
 | checksum | — |
 | size | 1000 |
 | mime_type | application/pdf |
-| status | available |
+| status | ACTIVE |
 | retention_until? | — |
 | legal_hold | false |
 | created_by | - |
 | created_by_user_type | system |
 | created_at | 2026-12-12T00:00Z |
+
+**Status values:** `PENDING` (upload started), `ACTIVE` (uploaded and ready to use), `FAILED` (upload failed), and `DELETED` (file removed). Add scanning-specific states if scanning is introduced. Files on legal hold must not be deleted.
 
 ### notification
 
