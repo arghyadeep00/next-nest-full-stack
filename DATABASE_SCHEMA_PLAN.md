@@ -2431,6 +2431,7 @@ Onboarding-specific data is limited by the current Prisma schema: center address
 | provider_id? | — |
 | storage_provider | private |
 | opaque_storage_key | opaque-example |
+| original_filename | patient-report.pdf |
 | checksum | — |
 | size | 1000 |
 | mime_type | application/pdf |
