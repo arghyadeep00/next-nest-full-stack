@@ -25,6 +25,7 @@ import { LoginDto } from "./dto/login.dto";
 import { SignupDto } from "./dto/signup.dto";
 import { AdminUidParamDto, UpdateAdminDto } from "./dto/admin-management.dto";
 import { ApiExceptionFilter } from "../../../common/api-exception.filter";
+import { apiSuccess } from "../../../common/helper/api-response";
 import { SameOriginGuard } from "./same-origin.guard";
 import {
   AuthResponseDto,
@@ -140,7 +141,7 @@ export class AuthController {
     type: AuthResponseDto,
   })
   me(@Req() request: AdminRequest) {
-    return { success: true, data: request.admin };
+    return apiSuccess(request.admin);
   }
 
   @Get("list-admin")

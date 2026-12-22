@@ -5,6 +5,9 @@ import { LoggerMiddleware } from "../common/logger.middleware";
 import { ConfigModule } from "@nestjs/config";
 import { PrismaModule } from "./prisma/prisma.module";
 import { AuthModule } from "./admin/auth/auth.module";
+import { ClinicModule } from "./clinic/clinic.module";
+import { PharmacyModule } from "./admin/pharmacy/pharmacy.module";
+import { ClinicAuthModule } from "./auth/clinic-auth.module";
 @Module({
   imports: [
     ConfigModule.forRoot({
@@ -14,6 +17,9 @@ import { AuthModule } from "./admin/auth/auth.module";
     PrismaModule,
     // TasksModule,
     AuthModule,
+    ClinicAuthModule,
+    ClinicModule,
+    PharmacyModule,
     NextModule,
   ],
 })

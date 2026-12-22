@@ -1,3 +1,5 @@
+import OnboardingForm from "./clinic/(auth)/onboarding/onboarding-form";
+
 export default function HomePage() {
   return (
     <main className="flex min-h-screen items-center justify-center bg-background p-6">

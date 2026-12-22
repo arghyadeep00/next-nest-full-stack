@@ -15,6 +15,80 @@ export class ApiError extends Error {
   }
 }
 
+let clinicRefreshInFlight: Promise<Response> | undefined;
+
+function isProtectedClinicRequest(path: string): boolean {
+  return /^\/clinic\/(?!onboarding(?:\/|$))/.test(path);
+}
+
+function refreshClinicAccess(): Promise<Response> {
+  if (!clinicRefreshInFlight) {
+    clinicRefreshInFlight = fetch("/api/auth/refresh", {
+      method: "POST",
+      credentials: "same-origin",
+    }).finally(() => {
+      clinicRefreshInFlight = undefined;
+    });
+  }
+  return clinicRefreshInFlight;
+}
+
+function redirectToClinicLogin(): void {
+  if (
+    typeof window !== "undefined" &&
+    window.location.pathname !== "/clinic/login"
+  ) {
+    const next = `${window.location.pathname}${window.location.search}`;
+    window.location.assign(`/clinic/login?next=${encodeURIComponent(next)}`);
+  }
+}
+
+async function fetchWithClinicRefresh(
+  path: string,
+  options: RequestInit,
+): Promise<Response> {
+  const url = `/api${path}`;
+  const response = await fetch(url, {
+    ...options,
+    credentials: options.credentials ?? "same-origin",
+  });
+  if (response.status !== 401 || !isProtectedClinicRequest(path)) {
+    return response;
+  }
+
+  let refreshed: Response;
+  try {
+    refreshed = await refreshClinicAccess();
+  } catch (error) {
+    redirectToClinicLogin();
+    throw error;
+  }
+  if (refreshed.ok) {
+    return fetch(url, {
+      ...options,
+      credentials: options.credentials ?? "same-origin",
+    });
+  }
+
+  redirectToClinicLogin();
+  return response;
+}
+
+function errorMessage(body: unknown, status: number): string {
+  if (typeof body !== "object" || body === null || !("message" in body)) {
+    return `Request failed (${status})`;
+  }
+  const message = body.message;
+  if (typeof message === "string") return message;
+  if (Array.isArray(message)) {
+    const messages = message.filter(
+      (item): item is string => typeof item === "string",
+    );
+    if (messages.length > 0) return messages.join(". ");
+  }
+  return `Request failed (${status})`;
+}
+
 async function request<T>(
   path: string,
   options: RequestInit = {},
@@ -24,10 +98,9 @@ async function request<T>(
     headers.set("Content-Type", "application/json");
   }
 
-  const response = await fetch(`/api${path}`, {
+  const response = await fetchWithClinicRefresh(path, {
     ...options,
     headers,
-    credentials: options.credentials ?? "same-origin",
   });
   const contentType = response.headers.get("content-type") ?? "";
   const body: unknown = contentType.includes("application/json")
@@ -35,13 +108,7 @@ async function request<T>(
     : await response.text();
 
   if (!response.ok) {
-    const message =
-      typeof body === "object" &&
-      body !== null &&
-      "message" in body &&
-      typeof body.message === "string"
-        ? body.message
-        : `Request failed (${response.status})`;
+    const message = errorMessage(body, response.status);
     throw new ApiError(message, response.status, body);
   }
 

@@ -1,28 +1,29 @@
-export interface ApiResponse<T = unknown> {
-  success: boolean;
-  message: string;
+export interface ApiSuccessResponse<T> {
+  success: true;
+  message?: string;
   data?: T;
-  error?: unknown;
 }
 
-export function apiSuccess<T = unknown>(
-  message = 'Success',
+export interface ApiErrorResponse {
+  success: false;
+  statusCode: number;
+  message: unknown;
+}
+
+export function apiSuccess<T>(
   data?: T,
-): ApiResponse<T> {
+  message?: string,
+): ApiSuccessResponse<T> {
   return {
     success: true,
-    message,
+    ...(message !== undefined && { message }),
     ...(data !== undefined && { data }),
   };
 }
 
 export function apiError(
-  message = 'Something went wrong',
-  error?: unknown,
-): ApiResponse<null> {
-  return {
-    success: false,
-    message,
-    ...(error !== undefined && { error }),
-  };
+  statusCode: number,
+  message: unknown,
+): ApiErrorResponse {
+  return { success: false, statusCode, message };
 }
