@@ -6,8 +6,11 @@ import {
   getPagination,
 } from "../server/common/dto/pagination.dto";
 import { Status } from "../prisma/generated/prisma/client";
+import { OrganizationUserType } from "../prisma/generated/prisma/client";
 import { CenterService } from "../server/modules/admin/center/center.service";
 import { CentralAccountService } from "../server/modules/admin/centralAccount/centralAccount.service";
+import { OrganizationService } from "../server/modules/admin/organization/organization.service";
+import { OrganizationUserService } from "../server/modules/admin/organizationUser/organizationUser.service";
 import { PrismaService } from "../server/modules/prisma/prisma.service";
 
 test("getPagination computes defaults and skip offset", () => {
@@ -155,6 +158,175 @@ test("CentralAccountService.list applies pagination, filters, and summary counts
     active: 14,
     organizations: 25,
     users: 80,
+  });
+  assert.equal(result.items.length, 1);
+});
+
+test("OrganizationService.list queries only organization table with pagination, filters, and summary counts", async () => {
+  let capturedFindArgs: Record<string, unknown> | undefined;
+  let capturedCountWhere: Record<string, unknown> | undefined;
+
+  const prisma = {
+    organization: {
+      findMany: async (args: Record<string, unknown>) => {
+        capturedFindArgs = args;
+        return [
+          {
+            uid: "org-1",
+            central_account_uid: "ca-1",
+            name: "Acme Diagnostics",
+          },
+        ];
+      },
+      count: async (args?: { where?: Record<string, unknown> }) => {
+        if (!args?.where) return 15;
+        if ("OR" in args.where) {
+          capturedCountWhere = args.where;
+          return 4;
+        }
+        if (args.where.status === Status.ACTIVE) return 10;
+        if (args.where.status === Status.PENDING) return 3;
+        return 0;
+      },
+      groupBy: async () => [
+        { central_account_uid: "ca-1" },
+        { central_account_uid: "ca-2" },
+      ],
+    },
+  };
+
+  const service = new OrganizationService(prisma as unknown as PrismaService);
+  const result = await service.list({
+    page: 2,
+    limit: 5,
+    search: " acme ",
+    status: Status.ACTIVE,
+    central_account_uid: " ca-1 ",
+  });
+
+  assert.equal(capturedFindArgs?.skip, 5);
+  assert.equal(capturedFindArgs?.take, 5);
+  assert.equal(capturedFindArgs?.include, undefined);
+  assert.deepEqual(capturedFindArgs?.orderBy, [
+    { name: "asc" },
+    { uid: "asc" },
+  ]);
+  assert.equal(
+    (capturedFindArgs?.where as Record<string, unknown>)?.status,
+    Status.ACTIVE,
+  );
+  assert.equal(
+    (capturedFindArgs?.where as Record<string, unknown>)?.central_account_uid,
+    "ca-1",
+  );
+  assert.equal(capturedCountWhere?.status, Status.ACTIVE);
+  assert.equal(capturedCountWhere?.central_account_uid, "ca-1");
+  assert.equal(Array.isArray(capturedCountWhere?.OR), true);
+  assert.deepEqual(result.meta, {
+    page: 2,
+    limit: 5,
+    total: 4,
+    totalPages: 1,
+  });
+  assert.deepEqual(result.summary, {
+    organizations: 15,
+    active: 10,
+    pending: 3,
+    centralAccounts: 2,
+  });
+  assert.equal(result.items.length, 1);
+});
+
+test("OrganizationUserService.list queries only organization_user table without password_hash", async () => {
+  let capturedFindArgs: Record<string, unknown> | undefined;
+  let capturedCountWhere: Record<string, unknown> | undefined;
+
+  const prisma = {
+    organization_user: {
+      findMany: async (args: Record<string, unknown>) => {
+        capturedFindArgs = args;
+        return [
+          {
+            uid: "usr-1",
+            central_account_uid: "ca-1",
+            name: "Jane Doe",
+            email: "jane@example.com",
+            type: OrganizationUserType.OWNER,
+          },
+        ];
+      },
+      count: async (args?: { where?: Record<string, unknown> }) => {
+        if (!args?.where) return 22;
+        if ("OR" in args.where) {
+          capturedCountWhere = args.where;
+          return 3;
+        }
+        if (args.where.status === Status.ACTIVE) return 18;
+        if (args.where.status === Status.PENDING) return 2;
+        return 0;
+      },
+      groupBy: async () => [
+        { central_account_uid: "ca-1" },
+        { central_account_uid: "ca-2" },
+        { central_account_uid: "ca-3" },
+      ],
+    },
+  };
+
+  const service = new OrganizationUserService(
+    prisma as unknown as PrismaService,
+  );
+  const result = await service.list({
+    page: 2,
+    limit: 5,
+    search: " jane ",
+    status: Status.ACTIVE,
+    type: OrganizationUserType.OWNER,
+    central_account_uid: " ca-1 ",
+  });
+
+  assert.equal(capturedFindArgs?.skip, 5);
+  assert.equal(capturedFindArgs?.take, 5);
+  assert.equal(capturedFindArgs?.include, undefined);
+  assert.equal(
+    (capturedFindArgs?.select as Record<string, unknown>)?.password_hash,
+    undefined,
+  );
+  assert.equal(
+    (capturedFindArgs?.select as Record<string, unknown>)?.email,
+    true,
+  );
+  assert.deepEqual(capturedFindArgs?.orderBy, [
+    { name: "asc" },
+    { uid: "asc" },
+  ]);
+  assert.equal(
+    (capturedFindArgs?.where as Record<string, unknown>)?.status,
+    Status.ACTIVE,
+  );
+  assert.equal(
+    (capturedFindArgs?.where as Record<string, unknown>)?.type,
+    OrganizationUserType.OWNER,
+  );
+  assert.equal(
+    (capturedFindArgs?.where as Record<string, unknown>)?.central_account_uid,
+    "ca-1",
+  );
+  assert.equal(capturedCountWhere?.status, Status.ACTIVE);
+  assert.equal(capturedCountWhere?.type, OrganizationUserType.OWNER);
+  assert.equal(capturedCountWhere?.central_account_uid, "ca-1");
+  assert.equal(Array.isArray(capturedCountWhere?.OR), true);
+  assert.deepEqual(result.meta, {
+    page: 2,
+    limit: 5,
+    total: 3,
+    totalPages: 1,
+  });
+  assert.deepEqual(result.summary, {
+    users: 22,
+    active: 18,
+    pending: 2,
+    centralAccounts: 3,
   });
   assert.equal(result.items.length, 1);
 });

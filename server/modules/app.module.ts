@@ -9,6 +9,8 @@ import { ClinicModule } from "./clinic/clinic.module";
 import { PharmacyModule } from "./admin/pharmacy/pharmacy.module";
 import { CentralAccountModule } from "./admin/centralAccount/centralAccount.module";
 import { CenterModule } from "./admin/center/center.module";
+import { OrganizationModule } from "./admin/organization/organization.module";
+import { OrganizationUserModule } from "./admin/organizationUser/organizationUser.module";
 import { ClinicAuthModule } from "./clinic/auth/clinic-auth.module";
 @Module({
   imports: [
@@ -24,6 +26,8 @@ import { ClinicAuthModule } from "./clinic/auth/clinic-auth.module";
     PharmacyModule,
     CentralAccountModule,
     CenterModule,
+    OrganizationModule,
+    OrganizationUserModule,
     NextModule,
   ],
 })
