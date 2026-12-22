@@ -112,6 +112,7 @@ export class ClinicService {
             address: dto.initialCenterAddress?.trim() || null,
             phone: dto.initialCenterPhone?.trim() || null,
             timezone: dto.initialCenterTimezone?.trim() || "Asia/Kolkata",
+            email,
             status: "PENDING",
             created_by_user_type: "SYSTEM",
           },

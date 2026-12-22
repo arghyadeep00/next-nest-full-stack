@@ -9,6 +9,6 @@ import { SameOriginGuard } from "./same-origin.guard";
   imports: [PrismaModule],
   controllers: [AuthController],
   providers: [AuthService, AdminAuthGuard, SameOriginGuard],
-  exports: [AdminAuthGuard, SameOriginGuard],
+  exports: [AuthService, AdminAuthGuard, SameOriginGuard],
 })
 export class AuthModule {}
